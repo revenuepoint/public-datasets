@@ -16,7 +16,6 @@ calendars from US government sources, cleaned into plain CSV files and rebuilt f
 | [US ZIP code to metro area](datasets/us-zip-to-metro/) | 47,629 | 2026 Q2 | US Department of Housing and Urban Development | Quarterly | 2026-11-29 |
 | [US consumer prices by month](datasets/us-consumer-prices-monthly/) | 1,365 | 2026-10 | US Bureau of Labor Statistics | Monthly, around the middle of the month | 2026-11-29 |
 | [US consumer prices by year](datasets/us-consumer-prices-yearly/) | 113 | 2025 | US Bureau of Labor Statistics | Yearly, in January | 2026-11-29 |
-| [US federal holidays](datasets/us-federal-holidays/) | 309 | 2000 to 2029 | US Code, title 5, section 6103 | Set by law. One more year is added each January | 2026-11-29 |
 <!-- catalog:end -->
 
 Each dataset's page lists its columns, its source and the exact files it was built from.

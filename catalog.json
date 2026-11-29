@@ -32,18 +32,6 @@
       "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_counties_national.zip"
     ]
   },
-  "us-federal-holidays": {
-    "bytes": 17913,
-    "changed": "2026-11-29",
-    "checked": "2026-11-29",
-    "edition": "2000 to 2029",
-    "rows": 309,
-    "sha256": "f9bc8b82e221d77aa6fcf5106f16526f0ee527c3009e1d442a770a9e7e9c34f7",
-    "source_files": [
-      "https://www.law.cornell.edu/uscode/text/5/6103",
-      "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/"
-    ]
-  },
   "us-metro-areas": {
     "bytes": 71632,
     "changed": "2026-11-29",
