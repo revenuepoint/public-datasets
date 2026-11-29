@@ -1,0 +1,68 @@
+name: Release
+
+# Publishes a dated release whenever a data file changes on main.
+on:
+  push:
+    branches: [main]
+    paths: ['datasets/*/*.csv']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: The files are sound
+        run: python -m pipeline check
+
+      - name: Choose the tag
+        id: tag
+        run: |
+          # The year and month, such as 2026.11. A second release in one month
+          # becomes 2026.11.2.
+          base="$(date -u +%Y.%m)"
+          tag="$base"
+          n=1
+          while git rev-parse -q --verify "refs/tags/$tag" >/dev/null; do
+            n=$((n + 1))
+            tag="$base.$n"
+          done
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Write the notes and the zip
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          python - <<'PY' > "$RUNNER_TEMP/notes.md"
+          import json, os
+          from pipeline.datasets import ALL
+          catalog = json.load(open("catalog.json"))
+          tag = os.environ["TAG"]
+          print(f"Pin this edition by using `{tag}` in place of `main` in a file's URL.\n")
+          print("| Dataset | Edition | Rows |")
+          print("|---|---|---:|")
+          for dataset in ALL:
+              entry = catalog.get(dataset.name)
+              if entry:
+                  print(f"| [{dataset.title}](https://github.com/revenuepoint/public-datasets/tree/{tag}/datasets/{dataset.name}) | {entry['edition']} | {entry['rows']:,} |")
+          PY
+          zip -q -j "public-datasets-$TAG.zip" datasets/*/*.csv
+          unzip -l "public-datasets-$TAG.zip"
+
+      - name: Publish the release
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: gh release create "$TAG" "public-datasets-$TAG.zip" --target "$GITHUB_SHA" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"

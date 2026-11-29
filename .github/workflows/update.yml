@@ -1,0 +1,106 @@
+name: Update
+
+on:
+  schedule:
+    - cron: '0 13 16 * *'   # the 16th of each month, after BLS publishes the price index
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write   # for the step that keeps this schedule enabled
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: update/data
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Rebuild every dataset from its source
+        id: build
+        env:
+          HUD_API_TOKEN: ${{ secrets.HUD_API_TOKEN }}
+          BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
+          SUMMARY_FILE: ${{ runner.temp }}/summary.md
+        run: |
+          status=0
+          python -m pipeline build | tee "$RUNNER_TEMP/build.log" || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          {
+            echo '```'
+            cat "$RUNNER_TEMP/build.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # A pull request opened by a workflow does not start the Check workflow,
+      # so the same checks run here before anything is pushed.
+      - name: Check the result
+        run: |
+          python -m unittest discover -s tests
+          python -m pipeline check
+
+      - name: Publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          month="$(date -u +'%B %Y')"
+
+          if [ -z "$(git status --porcelain -- 'datasets/*/*.csv')" ]; then
+            # No data changed. Record the date of this check on main.
+            git add -A
+            if ! git diff --cached --quiet; then
+              git commit -m "Record the $month check: no dataset changed"
+              git push origin HEAD:main
+            fi
+            exit 0
+          fi
+
+          # Data changed. It goes to a branch for review.
+          git checkout -B "$BRANCH"
+          git add -A
+          git commit -m "Update datasets for $month" -m "$(cat "$RUNNER_TEMP/summary.md")"
+          git push --force origin "$BRANCH"
+
+          {
+            echo "The monthly rebuild found new data. The tests and \`python -m pipeline check\` passed on this branch."
+            echo
+            cat "$RUNNER_TEMP/summary.md"
+            echo
+            echo "Merging publishes a release tagged with this month."
+          } > "$RUNNER_TEMP/body.md"
+
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr edit "$BRANCH" --title "Update datasets for $month" --body-file "$RUNNER_TEMP/body.md"
+          elif ! gh pr create --base main --head "$BRANCH" --title "Update datasets for $month" --body-file "$RUNNER_TEMP/body.md"; then
+            # The organization does not let workflows open pull requests. An
+            # issue carries the same summary and a link that opens one.
+            {
+              cat "$RUNNER_TEMP/body.md"
+              echo
+              echo "Open the pull request: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1"
+            } > "$RUNNER_TEMP/issue.md"
+            gh issue create --title "Update datasets for $month" --body-file "$RUNNER_TEMP/issue.md"
+          fi
+
+      # GitHub turns off a schedule after 60 days without repository activity.
+      # Enabling the workflow again counts as activity.
+      - name: Keep the monthly schedule enabled
+        if: github.event_name == 'schedule'
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/update.yml/enable"
+
+      - name: Fail when a dataset could not be rebuilt
+        if: steps.build.outputs.status != '0'
+        run: |
+          echo "At least one dataset failed. It stays as published. See the build step above."
+          exit 1

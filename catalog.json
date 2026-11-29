@@ -1,0 +1,103 @@
+{
+  "us-consumer-prices-monthly": {
+    "bytes": 18733,
+    "changed": "2026-11-29",
+    "checked": "2026-11-29",
+    "edition": "2026-10",
+    "rows": 1365,
+    "sha256": "9c4b8f71fdbff36a1358d90afa1ef836015b1166c3db5178ad1afe991fcebd79",
+    "source_files": [
+      "https://api.bls.gov/publicAPI/v2/timeseries/data/ (series CUUR0000SA0)"
+    ]
+  },
+  "us-consumer-prices-yearly": {
+    "bytes": 1218,
+    "changed": "2026-11-29",
+    "checked": "2026-11-29",
+    "edition": "2025",
+    "rows": 113,
+    "sha256": "43063eee8d13dbe0b7a5f4017fa41ffa28a86bc69143e827eae27532e4cbb6a2",
+    "source_files": [
+      "https://api.bls.gov/publicAPI/v2/timeseries/data/ (series CUUR0000SA0)"
+    ]
+  },
+  "us-counties": {
+    "bytes": 201875,
+    "changed": "2026-11-29",
+    "checked": "2026-11-29",
+    "edition": "2026",
+    "rows": 3222,
+    "sha256": "fb25d6a2530d472cffa17e92b0df0767c0bf65a4cbc3406e88c143ff9b91ec78",
+    "source_files": [
+      "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_counties_national.zip"
+    ]
+  },
+  "us-federal-holidays": {
+    "bytes": 17913,
+    "changed": "2026-11-29",
+    "checked": "2026-11-29",
+    "edition": "2000 to 2029",
+    "rows": 309,
+    "sha256": "f9bc8b82e221d77aa6fcf5106f16526f0ee527c3009e1d442a770a9e7e9c34f7",
+    "source_files": [
+      "https://www.law.cornell.edu/uscode/text/5/6103",
+      "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/"
+    ]
+  },
+  "us-metro-areas": {
+    "bytes": 71632,
+    "changed": "2026-11-29",
+    "checked": "2026-11-29",
+    "edition": "2026",
+    "rows": 935,
+    "sha256": "d76fb01b3e33a680dacd744c4959dfbbaf2f16b19d6b17b8076df6c6cdc6074f",
+    "source_files": [
+      "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_cbsa_national.zip"
+    ]
+  },
+  "us-states": {
+    "bytes": 2925,
+    "changed": "2026-11-29",
+    "checked": "2026-11-29",
+    "edition": "2025",
+    "rows": 57,
+    "sha256": "1481608503cf009a5bdaeb5f1414ead9316fd7861ed6001af91bcd7a48e9bed1",
+    "source_files": [
+      "https://www2.census.gov/geo/docs/reference/state.txt",
+      "https://www2.census.gov/programs-surveys/popest/datasets/2020-2025/state/totals/NST-EST2025-ALLDATA.csv"
+    ]
+  },
+  "us-zip-areas": {
+    "bytes": 1322452,
+    "changed": "2026-11-29",
+    "checked": "2026-11-29",
+    "edition": "2026",
+    "rows": 33791,
+    "sha256": "20b99eaa8721b2704ce81cbc61658e7f300cc4b5792b7164605d9f12e8285eff",
+    "source_files": [
+      "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_zcta_national.zip"
+    ]
+  },
+  "us-zip-to-county": {
+    "bytes": 2567846,
+    "changed": "2026-11-29",
+    "checked": "2026-11-29",
+    "edition": "2026 Q2",
+    "rows": 54561,
+    "sha256": "859614d19611dcfa9a4a47135b4f8ba46e5682d52b780bc23d64ee267cedd2e4",
+    "source_files": [
+      "https://www.huduser.gov/hudapi/public/usps?type=2&query=All"
+    ]
+  },
+  "us-zip-to-metro": {
+    "bytes": 2027936,
+    "changed": "2026-11-29",
+    "checked": "2026-11-29",
+    "edition": "2026 Q2",
+    "rows": 47629,
+    "sha256": "0902e1d7d1712825aba65899b2e795336009411bf77e9b2107a483310aa9d000",
+    "source_files": [
+      "https://www.huduser.gov/hudapi/public/usps?type=3&query=All"
+    ]
+  }
+}
