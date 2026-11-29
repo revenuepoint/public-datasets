@@ -55,6 +55,17 @@
       "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_cbsa_national.zip"
     ]
   },
+  "us-rural-urban-codes": {
+    "bytes": 333893,
+    "changed": "2026-11-29",
+    "checked": "2026-11-29",
+    "edition": "2023",
+    "rows": 3235,
+    "sha256": "cfe938a5bb0977b8c057b484350970f2fd913638ca9fa951164bfd00d44ec2e5",
+    "source_files": [
+      "https://www.ers.usda.gov/media/5768/2023-rural-urban-continuum-codes.csv"
+    ]
+  },
   "us-states": {
     "bytes": 2925,
     "changed": "2026-11-29",

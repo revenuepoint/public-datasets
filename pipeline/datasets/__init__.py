@@ -1,11 +1,21 @@
 """One module per source. ALL lists the datasets in build order: a dataset comes
 after the datasets it refers to."""
 
-from . import hud_crosswalk, us_consumer_prices, us_counties, us_federal_holidays, us_metro_areas, us_states, us_zip_areas
+from . import (
+    hud_crosswalk,
+    us_consumer_prices,
+    us_counties,
+    us_federal_holidays,
+    us_metro_areas,
+    us_rural_urban_codes,
+    us_states,
+    us_zip_areas,
+)
 
 ALL = [
     us_states.DATASET,
     us_counties.DATASET,
+    us_rural_urban_codes.DATASET,
     us_metro_areas.DATASET,
     us_zip_areas.DATASET,
     hud_crosswalk.COUNTY,

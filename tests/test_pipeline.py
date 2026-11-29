@@ -6,6 +6,7 @@ Builds receive their download function as an argument, so each test hands them
 a small saved file in place of the real source.
 """
 
+import dataclasses
 import datetime
 import io
 import json
@@ -18,7 +19,14 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 from pipeline import checks, docs  # noqa: E402
 from pipeline.common import Column, Dataset, Result, decimal, read_gazetteer  # noqa: E402
-from pipeline.datasets import ALL, hud_crosswalk, us_consumer_prices, us_counties, us_federal_holidays  # noqa: E402
+from pipeline.datasets import (  # noqa: E402
+    ALL,
+    hud_crosswalk,
+    us_consumer_prices,
+    us_counties,
+    us_federal_holidays,
+    us_rural_urban_codes,
+)
 
 
 def zipped(name: str, text: str) -> bytes:
@@ -100,6 +108,87 @@ class Crosswalk(unittest.TestCase):
         rows = hud_crosswalk.shape([{**self.ROWS[3], "geoid": "99999", "tot_ratio": 1}], "cbsa_code")
         self.assertEqual(rows[0]["cbsa_code"], "")
         self.assertEqual(rows[0]["is_primary"], "true")
+
+
+RUCC_PAGE = (
+    '<a href="/media/5767/2023-rural-urban-continuum-codes.xlsx?v=56566">x</a> '
+    '<a href="/media/5768/2023-rural-urban-continuum-codes.csv?v=36818">x</a> '
+    '<a href="/media/5760/2013-rural-urban-continuum-codes.csv?v=11111">x</a> '
+    '<a href="/media/5773/1983-and-1993-rural-urban-continuum-codes.xls?v=73266">x</a>'
+)
+
+RUCC = (
+    "FIPS,State,County_Name,Attribute,Value\n"
+    '35013,NM,Doña Ana County,Population_2020,219561\n'
+    '35013,NM,Doña Ana County,RUCC_2023,3\n'
+    '35013,NM,Doña Ana County,Description,"Metro - Counties in metro areas of fewer than 250,000 population"\n'
+    "01001,AL,Autauga County,Population_2020,58805\n"
+    "01001,AL,Autauga County,RUCC_2023,2\n"
+    '01001,AL,Autauga County,Description,"Metro - Counties in metro areas of 250,000 to 1 million population"\n'
+    "60030,AS,Rose Island,Population_2020,0\n"
+    "60030,AS,Rose Island,Description,Not Applicable\n"
+    "02013,AK,Aleutians East Borough,Population_2020,3420\n"
+    "02013,AK,Aleutians East Borough,RUCC_2023,9\n"
+    '02013,AK,Aleutians East Borough,Description,"Nonmetro - Urban population of fewer than 5,000, not adjacent to a metro area"\n'
+)
+
+
+class RuralUrbanCodes(unittest.TestCase):
+    CSV_URL = "https://www.ers.usda.gov/media/5768/2023-rural-urban-continuum-codes.csv"
+
+    def fetcher(self, text):
+        def fetch(url, headers=None, data=None):
+            if url == us_rural_urban_codes.PAGE:
+                return RUCC_PAGE.encode()
+            if url == self.CSV_URL:
+                return text.encode("latin-1")
+            raise AssertionError(f"unexpected download: {url}")
+
+        return fetch
+
+    def setUp(self):
+        self.result = us_rural_urban_codes.build(self.fetcher(RUCC))
+        self.rows = {r["county_fips"]: r for r in self.result.rows}
+
+    def test_picks_the_newest_file_and_reads_the_edition(self):
+        self.assertEqual(self.result.edition, "2023")
+        self.assertEqual(self.result.source_files, [self.CSV_URL])
+
+    def test_one_row_per_county_in_code_order(self):
+        self.assertEqual([r["county_fips"] for r in self.result.rows], ["01001", "02013", "35013", "60030"])
+        self.assertEqual(
+            self.rows["02013"],
+            {
+                "county_fips": "02013",
+                "county_name": "Aleutians East Borough",
+                "state_abbr": "AK",
+                "rural_urban_code": "9",
+                "metro_status": "Nonmetro",
+                "description": "Urban population of fewer than 5,000, not adjacent to a metro area",
+                "population_2020": "3420",
+            },
+        )
+        self.assertEqual(self.rows["01001"]["metro_status"], "Metro")
+        self.assertEqual(self.rows["01001"]["description"], "Counties in metro areas of 250,000 to 1 million population")
+
+    def test_a_not_applicable_county_has_no_code(self):
+        row = self.rows["60030"]
+        self.assertEqual((row["rural_urban_code"], row["metro_status"], row["description"]), ("", "", ""))
+        self.assertEqual(row["population_2020"], "0")
+
+    def test_reads_latin_1_names(self):
+        self.assertEqual(self.rows["35013"]["county_name"], "Doña Ana County")
+
+    def test_passes_the_checks(self):
+        others = {"us-counties": [{"county_fips": f} for f in ("01001", "02013", "35013")],
+                  "us-states": [{"state_abbr": s} for s in ("AL", "AK", "AS", "NM")]}
+        dataset = dataclasses.replace(us_rural_urban_codes.DATASET, min_rows=1)
+        self.assertEqual(checks.validate(dataset, self.result.rows, others), [])
+
+    def test_unexpected_attributes_fail_clearly(self):
+        next_decade = RUCC.replace("Population_2020", "Population_2030").replace("RUCC_2023", "RUCC_2033")
+        with self.assertRaisesRegex(RuntimeError, r"2033 file's attributes are .*Population_2030.*rename Population_2020"):
+            us_rural_urban_codes.build(self.fetcher(next_decade))
 
 
 class ConsumerPrices(unittest.TestCase):

@@ -10,6 +10,7 @@ calendars from US government sources, cleaned into plain CSV files and rebuilt f
 |---|---:|---|---|---|---|
 | [US states and territories](datasets/us-states/) | 57 | 2025 | US Census Bureau | Yearly, in December | 2026-11-29 |
 | [US counties](datasets/us-counties/) | 3,222 | 2026 | US Census Bureau | Yearly, in late summer | 2026-11-29 |
+| [US rural-urban codes by county](datasets/us-rural-urban-codes/) | 3,235 | 2023 | US Department of Agriculture, Economic Research Service | Once a decade, after each census | 2026-11-29 |
 | [US metro areas](datasets/us-metro-areas/) | 935 | 2026 | US Census Bureau | Yearly, in late summer | 2026-11-29 |
 | [US ZIP code areas](datasets/us-zip-areas/) | 33,791 | 2026 | US Census Bureau | Yearly, in late summer | 2026-11-29 |
 | [US ZIP code to county](datasets/us-zip-to-county/) | 54,561 | 2026 Q2 | US Department of Housing and Urban Development | Quarterly | 2026-11-29 |
