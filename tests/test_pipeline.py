@@ -112,8 +112,8 @@ class Crosswalk(unittest.TestCase):
 
 RUCC_PAGE = (
     '<a href="/media/5767/2023-rural-urban-continuum-codes.xlsx?v=56566">x</a> '
-    '<a href="/media/5768/2023-rural-urban-continuum-codes.csv?v=36818">x</a> '
     '<a href="/media/5760/2013-rural-urban-continuum-codes.csv?v=11111">x</a> '
+    '<a href="/media/5768/2023-rural-urban-continuum-codes.csv?v=36818">x</a> '
     '<a href="/media/5773/1983-and-1993-rural-urban-continuum-codes.xls?v=73266">x</a>'
 )
 
@@ -189,6 +189,23 @@ class RuralUrbanCodes(unittest.TestCase):
         next_decade = RUCC.replace("Population_2020", "Population_2030").replace("RUCC_2023", "RUCC_2033")
         with self.assertRaisesRegex(RuntimeError, r"2033 file's attributes are .*Population_2030.*rename Population_2020"):
             us_rural_urban_codes.build(self.fetcher(next_decade))
+
+    def test_a_missing_attribute_fails_without_rename_advice(self):
+        without_descriptions = "".join(line + "\n" for line in RUCC.splitlines() if ",Description," not in line)
+        with self.assertRaises(RuntimeError) as caught:
+            us_rural_urban_codes.build(self.fetcher(without_descriptions))
+        self.assertIn("2023 file's attributes are ['Population_2020', 'RUCC_2023']", str(caught.exception))
+        self.assertNotIn("rename", str(caught.exception))
+
+    def test_a_code_that_contradicts_its_metro_status_fails(self):
+        contradiction = RUCC.replace("01001,AL,Autauga County,RUCC_2023,2", "01001,AL,Autauga County,RUCC_2023,5")
+        with self.assertRaisesRegex(RuntimeError, r"county 01001: code 5 is marked Metro"):
+            us_rural_urban_codes.build(self.fetcher(contradiction))
+
+    def test_a_county_without_a_code_must_be_marked_not_applicable(self):
+        unmarked = RUCC.replace("02013,AK,Aleutians East Borough,RUCC_2023,9\n", "")
+        with self.assertRaisesRegex(RuntimeError, r"county 02013 has no RUCC_2023 and is not marked Not Applicable"):
+            us_rural_urban_codes.build(self.fetcher(unmarked))
 
 
 class ConsumerPrices(unittest.TestCase):

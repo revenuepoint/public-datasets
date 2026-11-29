@@ -21,8 +21,8 @@ HEADER = ["FIPS", "State", "County_Name", "Attribute", "Value"]
 def latest_file(fetch: Fetch) -> str:
     """Finds the newest edition's CSV on the product page.
 
-    USDA lists every edition's file on one page, named by the edition's year,
-    so the monthly job picks up a new edition without a code change.
+    USDA lists every edition's file on one page with the edition's year at the
+    start of its name, and the highest year wins.
     """
     page = fetch(PAGE).decode("utf-8", "replace")
     links = re.findall(r'href="([^"?]*/((?:19|20)\d\d)-rural-urban-continuum-codes\.csv)', page)
@@ -57,10 +57,10 @@ def pivot(text: str) -> tuple[str, list[dict[str, str]]]:
     code_attribute = f"RUCC_{edition}"
     expected = {POPULATION, code_attribute, DESCRIPTION}
     if attributes != expected:
-        raise RuntimeError(
-            f"the {edition} file's attributes are {sorted(attributes)}, and the build expects {sorted(expected)}. "
-            f"Check the new edition and rename {POPULATION} and the population_2020 column to match it."
-        )
+        message = f"the {edition} file's attributes are {sorted(attributes)}, and the build expects {sorted(expected)}."
+        if any(re.fullmatch(r"Population_\d{4}", name) and name != POPULATION for name in attributes):
+            message += f" Check the new edition and rename {POPULATION} and the population_2020 column to match it."
+        raise RuntimeError(message)
 
     rows = []
     for fips, county in counties.items():
