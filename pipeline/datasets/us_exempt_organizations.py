@@ -26,9 +26,13 @@ HEADER = [
 FOREIGN_ZIP = "00000-0000"
 NO_RULING = "000000"
 
-# Names and addresses are in capitals, digits and ASCII punctuation: printable
-# ASCII without the lowercase letters. A change of encoding or of case fails it.
-CAPITALS = r"[ -`{-~]+"
+# Names and addresses take any character but a control character. Today's files
+# are in ASCII capitals, and an accented or lowercase name in a later month must
+# not fail the build. The code columns catch a shifted column or a lost zero.
+TEXT = r"[^\x00-\x1f\x7f]+"
+# A city starts with a letter of any script and holds no ASCII digit, so a street
+# address or a ZIP code shifted into it fails.
+CITY = r"[^\W\d_][^\x00-\x1f\x7f0-9]*"
 MONTH = r"(19|20)\d\d-(0[1-9]|1[0-2])"
 AMOUNT = r"0|[1-9]\d*"
 SIGNED_AMOUNT = r"0|-?[1-9]\d*"
@@ -157,16 +161,16 @@ DATASET = Dataset(
             "without a hyphen. About 59,000 start with 0.",
             9,
         ),
-        Column("name", "Primary name of the organization, in capitals.", CAPITALS),
+        Column("name", "Primary name of the organization, in capitals.", TEXT),
         Column(
             "care_of_name",
             "In care of name: the person, such as an officer or director, to whose attention mail goes. "
             "Empty on about 715,000 rows.",
-            CAPITALS,
+            TEXT,
             optional=True,
         ),
-        Column("street", "Street address of the filing address.", CAPITALS),
-        Column("city", "City of the filing address.", r"[A-Z][ -/:-`{-~]*"),
+        Column("street", "Street address of the filing address.", TEXT),
+        Column("city", "City of the filing address.", CITY),
         Column(
             "state_abbr",
             "Two-letter postal abbreviation of the state or territory. AA, AE and AP are military addresses, "
@@ -252,7 +256,7 @@ DATASET = Dataset(
         ),
         code(
             "organization_code",
-            "Type of organization: 1 for a corporation (76% of rows), 2 for a trust, 3 for a co-operative, 4 "
+            "Type of organization: 1 for a corporation (76% of rows), 2 for a trust, 3 for a cooperative, 4 "
             "for a partnership and 5 for an association. The IRS also uses 0 and 6, which its code list "
             "leaves out.",
             1,
@@ -324,8 +328,9 @@ DATASET = Dataset(
             "ntee_code",
             "National Taxonomy of Exempt Entities code for the organization's primary exempt activity: a "
             "letter for the major group, such as X for religion-related or B for education, then two digits, "
-            "and sometimes a fourth character. X20, Christianity, is the most common. Empty on about 576,000 "
-            "rows. About 25 rows have a number in place of the letter.",
+            "and sometimes a fourth character. X20, Christianity, is the most common. About 200 rows have a "
+            "letter and one digit, such as X2. About 20 rows start with a digit and 3 with a lowercase c. "
+            "Empty on about 576,000 rows.",
             r"[A-Za-z0-9]{2,4}",
             optional=True,
         ),
@@ -333,7 +338,7 @@ DATASET = Dataset(
             "secondary_name",
             "Sort name: another name the organization does business under, such as a trade name, a chapter "
             "name or a subordinate's local number. Empty on about 1.57 million rows.",
-            CAPITALS,
+            TEXT,
             optional=True,
         ),
     ],
@@ -344,8 +349,8 @@ DATASET = Dataset(
         "in good standing today. The IRS removes an organization from this file when it revokes its "
         "exemption and lists recent revocations at "
         "https://www.irs.gov/charities-non-profits/charitable-organizations/revocations-of-501c3-determinations.",
-        "Organizations that never applied for recognition are absent: self-declared organizations, churches "
-        "and other organizations that the Code does not require to apply, and split-interest trusts.",
+        "Absent from the file: self-declared organizations, split-interest trusts, and churches and other "
+        "organizations that the Code does not require to apply for recognition and that have not applied.",
         "`asset_amount`, `income_amount` and `revenue_amount` come from the latest return the IRS has on "
         "file, and `tax_period` gives the period that return covers. Two organizations' amounts can be years "
         "apart.",
@@ -356,7 +361,8 @@ DATASET = Dataset(
         "read_csv('https://github.com/revenuepoint/public-datasets/releases/latest/download/"
         "us-exempt-organizations.csv.gz', all_varchar = true) where state_abbr = 'VT') to 'vt.csv'`.",
         "Open every column as text. A reader that guesses types turns the EIN 010674605 into 10674605 and "
-        "the subsection code 03 into 3.",
+        "the subsection code 03 into 3. In pandas, also pass `keep_default_na=False`: about 110 values of "
+        "`secondary_name` and `street` are the text NA, which pandas otherwise reads as missing.",
         f"The IRS explains every code in [eo-info.pdf]({CODES}), which lists the subsection and "
         "classification codes, the activity codes and the NTEE codes in full. The descriptions above give "
         "the most common values. Codes the PDF leaves out are kept as the IRS writes them.",

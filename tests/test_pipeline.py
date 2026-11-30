@@ -471,12 +471,16 @@ class FakeIRS:
         self.files = dict(EO_FILES if files is None else files)
         self.modified = dict(EO_MODIFIED if modified is None else modified)
         self.calls: list[tuple[str, str | None]] = []
+        # Files whose download, though not their HEAD request, breaks the connection.
+        self.broken: set[str] = set()
 
     def __call__(self, url, headers=None, data=None, info=None, method=None):
         prefix = "https://www.irs.gov/pub/irs-soi/"
         assert url.startswith(prefix), f"unexpected download: {url}"
         name = url[len(prefix):]
         self.calls.append((name, method))
+        if name in self.broken and method != "HEAD":
+            raise ConnectionError(f"{name}: connection reset by peer")
         if info is not None and self.modified.get(name):
             info["last-modified"] = self.modified[name]
         return b"" if method == "HEAD" else self.files[name].encode("utf-8")
@@ -544,13 +548,23 @@ class ExemptOrganizations(unittest.TestCase):
             ({"subsection_code": "3"}, "subsection_code"),
             ({"zip": "1069"}, "zip"),
             ({"city": "01069"}, "city"),
+            ({"city": "1050 THORNDIKE ST"}, "city"),
             ({"ruling_month": "195504"}, "ruling_month"),
             ({"asset_amount": "0012"}, "asset_amount"),
-            ({"name": "Palmer"}, "name"),
+            ({"name": "PALMER\x1fCHURCH"}, "name"),
         ):
             with self.subTest(column=column):
                 problems = checks.validate(dataset, [{**good, **change}], {"us-states": [{"state_abbr": "MA"}]})
                 self.assertTrue(any(p.startswith(f"{column}: 1 bad values") for p in problems), problems)
+
+    def test_accented_and_lowercase_names_and_cities_pass(self):
+        dataset = dataclasses.replace(us_exempt_organizations.DATASET, min_rows=1)
+        _, rows = self.build()
+        row = {
+            **rows["000019818"], "name": "Société Saint-Jean-Baptiste", "care_of_name": "José Núñez",
+            "street": "12 Calle Méndez Vigo", "city": "Mayagüez", "secondary_name": "Église Évangélique",
+        }
+        self.assertEqual(checks.validate(dataset, [row], {"us-states": [{"state_abbr": "MA"}]}), [])
 
     def test_a_wrong_header_fails_clearly(self):
         files = {**EO_FILES, "eo3.csv": EO_FILES["eo3.csv"].replace("NTEE_CD,SORT_NAME", "NTEE_CD,SORT_NAME,EXTRA", 1)}
@@ -667,7 +681,7 @@ class ReleaseDatasets(unittest.TestCase):
     def test_a_failed_build_keeps_the_published_file_and_entry(self):
         self.run_cli("build")
         before, entry = self.file.read_bytes(), self.catalog()[self.NAME]
-        self.fake.files["eo4.csv"] = EO_FILES["eo4.csv"].replace("APO", "apo")
+        self.fake.files["eo4.csv"] = EO_FILES["eo4.csv"].replace("APO", "APO 1")
         status, out = self.run_cli("build")
         self.assertEqual(status, 1)
         self.assertIn("city: 1 bad values", out)
@@ -681,6 +695,24 @@ class ReleaseDatasets(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn("FAIL us-exempt-organizations: https://www.irs.gov/pub/irs-soi/eo4.csv: the columns are", out)
         self.assertEqual(os.listdir(self.root / "dist"), [])
+
+    def test_a_download_that_breaks_after_a_published_build_changes_nothing(self):
+        self.run_cli("build")
+        page_path = self.root / "datasets" / self.NAME / "README.md"
+        before = (self.file.read_bytes(), (self.root / "catalog.json").read_bytes(), page_path.read_bytes())
+        self.fake.broken.add("eo3.csv")
+        status, out = self.run_cli("build")
+        self.assertEqual(status, 1)
+        self.assertIn("FAIL us-exempt-organizations: eo3.csv: connection reset by peer", out)
+        self.assertEqual((self.file.read_bytes(), (self.root / "catalog.json").read_bytes(), page_path.read_bytes()), before)
+        self.assertEqual(os.listdir(self.root / "dist"), [f"{self.NAME}.csv.gz"], "no temporary file remains")
+
+    def test_non_ascii_values_reach_the_file_as_utf_8(self):
+        self.fake.files["eo4.csv"] = EO_FILES["eo4.csv"].replace("TORONTO", "MONTRÉAL")
+        status, out = self.run_cli("build")
+        self.assertEqual(status, 0, out)
+        self.assertIn("MONTRÉAL".encode("utf-8"), gzip.decompress(self.file.read_bytes()))
+        self.assertEqual(self.run_cli("files")[0], 0)
 
     def test_check_reads_the_entry_without_the_file_and_the_file_when_present(self):
         self.run_cli("build")
@@ -768,7 +800,19 @@ class ReleaseDatasets(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn(f"{self.NAME} still differs from catalog.json after a rebuild", out)
         self.assertIn("Run the Update workflow", out)
+        self.assertNotIn("could not be rebuilt", out)
         self.assertEqual((self.root / "catalog.json").read_bytes(), catalog)
+
+    def test_rebuild_that_cannot_download_names_the_failure(self):
+        self.run_cli("build")
+        self.file.unlink()
+        self.fake.broken.add("eo2.csv")
+        status, out = self.run_cli("files", "--dir", str(self.root / "dist"), "--rebuild")
+        self.assertEqual(status, 1)
+        self.assertIn(f"FAIL {self.NAME}: eo2.csv: connection reset by peer", out)
+        self.assertIn(f"{self.NAME} could not be rebuilt: see the FAIL or SKIP line above.", out)
+        self.assertNotIn("Run the Update workflow", out)
+        self.assertEqual(os.listdir(self.root / "dist"), [])
 
 
 class Pages(unittest.TestCase):

@@ -59,7 +59,9 @@ jobs:
       - name: Name the release files
         id: files
         run: |
-          echo "key=$(python -m pipeline files --key)" >> "$GITHUB_OUTPUT"
+          # A failed command inside echo's argument would not fail the step.
+          key="$(python -m pipeline files --key)"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
           if compgen -G 'dist/*.csv.gz' > /dev/null; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
@@ -86,17 +88,23 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           month="$(date -u +'%B %Y')"
 
+          # A run on another branch pushes nothing. Pushed to main, the check
+          # date would carry that branch's commits, and pushed to $BRANCH, the
+          # data would replace the monthly pull request with that branch's code.
+          if [ "$REF_NAME" != main ]; then
+            echo "This run is on $REF_NAME, so it pushes nothing."
+            if [ -s "$RUNNER_TEMP/summary.md" ]; then
+              echo "The build found these changes:"
+              cat "$RUNNER_TEMP/summary.md"
+            fi
+            exit 0
+          fi
+
           # The build lists each changed dataset in the summary, and leaves it
           # empty when none changed. dist/ is in .gitignore, so git add -A
           # never commits a release file.
           if [ ! -s "$RUNNER_TEMP/summary.md" ]; then
-            # No data changed. Record the date of this check on main, and only
-            # when this run is on main: a run on another branch would push that
-            # branch's commits to main.
-            if [ "$REF_NAME" != main ]; then
-              echo "This run is on $REF_NAME, so the check date is not pushed to main."
-              exit 0
-            fi
+            # No data changed. Record the date of this check on main.
             git add -A
             if ! git diff --cached --quiet; then
               git commit -m "Record the $month check: no dataset changed"

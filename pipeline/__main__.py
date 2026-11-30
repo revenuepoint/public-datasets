@@ -418,17 +418,17 @@ def files(argv: list[str]) -> int:
     if not failures or not args.rebuild:
         return 1 if failures else 0
 
-    for dataset in datasets:
-        if dataset.name in failures:
-            rebuild(dataset, catalog, directory)
+    unbuilt = [d.name for d in datasets if d.name in failures and not rebuild(d, catalog, directory)]
     failures = verify_files(datasets, catalog, directory)
-    if failures:
+    if unbuilt:
+        print(f"{', '.join(unbuilt)} could not be rebuilt: see the FAIL or SKIP line above.")
+    moved = [name for name in failures if name not in unbuilt]
+    if moved:
         print(
-            f"{', '.join(failures)} still differs from catalog.json after a rebuild: the source has changed since "
+            f"{', '.join(moved)} still differs from catalog.json after a rebuild: the source has changed since "
             "the catalog was written. Run the Update workflow to publish the new edition."
         )
-        return 1
-    return 0
+    return 1 if failures else 0
 
 
 def main(argv: list[str]) -> int:

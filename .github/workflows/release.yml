@@ -27,7 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      # false on a push, and the input's value on a manual run.
+      # false on a push, and the input's value on a manual run. The Publish
+      # step makes a real release only from main.
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
     steps:
       - uses: actions/checkout@v7
@@ -43,7 +44,10 @@ jobs:
         id: decide
         run: |
           set -euo pipefail
-          previous="$(gh release view --json tagName --jq .tagName 2>/dev/null || true)"
+          # An empty list means there is no release yet. An API error fails the
+          # step, because read as "no release" it would publish a duplicate.
+          previous="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             echo "A manual run always continues."
             echo "publish=true" >> "$GITHUB_OUTPUT"
@@ -88,44 +92,83 @@ jobs:
 
       # Each release dataset's file must match its checksum in catalog.json.
       # The sources, in order: the Update workflow's artifact for this catalog,
-      # the files on the latest release, and a rebuild from the source.
+      # the files on the latest release, and a rebuild from the source. Each
+      # download goes to a folder of its own, and only the file names the
+      # catalog lists move into dist/, so the release attaches nothing else.
       - name: Collect the release files
         if: steps.decide.outputs.publish == 'true'
+        env:
+          PREVIOUS: ${{ steps.decide.outputs.previous }}
         run: |
           set -euo pipefail
           mkdir -p dist
+          # One line per release dataset in the catalog: its name and its file.
+          python - <<'PY' > "$RUNNER_TEMP/release-files.txt"
+          import json
+          from pipeline.datasets import ALL
+          catalog = json.load(open("catalog.json"))
+          for dataset in ALL:
+              if catalog.get(dataset.name, {}).get("storage") == "release":
+                  print(dataset.name, dataset.file)
+          PY
           key="$(python -m pipeline files --key)"
           if [ "$key" = none ]; then
             echo "The catalog lists no release datasets."
             exit 0
           fi
 
+          # take FOLDER: moves each listed file that FOLDER holds into dist/,
+          # unless dist/ already holds a copy that matches the catalog.
+          take() {
+            local verified
+            verified="$(python -m pipeline files --dir dist | sed -n 's/^OK \([^:]*\):.*/\1/p' || true)"
+            while read -r dataset file; do
+              if [ -f "$1/$file" ] && ! grep -qxF "$dataset" <<< "$verified"; then
+                mv -f "$1/$file" "dist/$file"
+              fi
+            done < "$RUNNER_TEMP/release-files.txt"
+          }
+
+          # The artifact must come from the Update workflow, run on main of this
+          # repository by the schedule or by hand. A pull request from a fork,
+          # or a run on another branch, can upload an artifact of the same name.
           name="release-files-$key"
-          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name&per_page=100" \
-            --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .workflow_run.id // empty')"
+          candidates="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name&per_page=100" \
+            --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "main")] | sort_by(.created_at) | reverse | .[].workflow_run.id')"
+          run_id=""
+          for id in $candidates; do
+            run="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" \
+              --jq '[.path, .event, .head_branch, (.head_repository.id == .repository.id)] | @tsv')" || continue
+            IFS=$'\t' read -r path event branch same_repository <<< "$run"
+            case "$path" in .github/workflows/update.yml|.github/workflows/update.yml@*) ;; *) continue ;; esac
+            if [ "$branch" = main ] && [ "$same_repository" = true ] \
+              && { [ "$event" = schedule ] || [ "$event" = workflow_dispatch ]; }; then
+              run_id="$id"
+              break
+            fi
+          done
           if [ -n "$run_id" ]; then
             echo "Downloading $name from run $run_id"
-            gh run download "$run_id" --name "$name" --dir dist || echo "The download of $name failed."
+            mkdir -p "$RUNNER_TEMP/artifact"
+            if gh run download "$run_id" --name "$name" --dir "$RUNNER_TEMP/artifact"; then
+              take "$RUNNER_TEMP/artifact"
+            else
+              echo "The download of $name failed."
+            fi
           else
-            echo "No unexpired artifact is named $name."
+            echo "No unexpired artifact named $name comes from an Update run on main."
           fi
           if python -m pipeline files --dir dist; then
             exit 0
           fi
 
-          latest="$(gh release view --json tagName --jq .tagName 2>/dev/null || true)"
-          if [ -n "$latest" ]; then
-            echo "Trying the files on release $latest"
-            verified="$(python -m pipeline files --dir dist | sed -n 's/^OK \([^:]*\):.*/\1.csv.gz/p' || true)"
+          if [ -n "$PREVIOUS" ]; then
+            echo "Trying the files on release $PREVIOUS"
             mkdir -p "$RUNNER_TEMP/previous"
-            gh release download "$latest" --pattern '*.csv.gz' --dir "$RUNNER_TEMP/previous" || true
-            for file in "$RUNNER_TEMP/previous"/*.csv.gz; do
-              [ -e "$file" ] || continue
-              # A file that already matches the catalog stays.
-              if ! grep -qxF "$(basename "$file")" <<< "$verified"; then
-                cp "$file" dist/
-              fi
-            done
+            patterns=()
+            while read -r _ file; do patterns+=(--pattern "$file"); done < "$RUNNER_TEMP/release-files.txt"
+            gh release download "$PREVIOUS" "${patterns[@]}" --dir "$RUNNER_TEMP/previous" || true
+            take "$RUNNER_TEMP/previous"
             if python -m pipeline files --dir dist; then
               exit 0
             fi
@@ -169,10 +212,22 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
           set -euo pipefail
-          shopt -s nullglob
-          assets=("public-datasets-$TAG.zip" dist/*.csv.gz)
-          if [ "$DRY_RUN" = true ]; then
-            echo "Dry run: this would create the tag $TAG at $GITHUB_SHA and a release with these files:"
+          # The zip and one file per release dataset in the catalog, whatever
+          # else dist/ holds.
+          assets=("public-datasets-$TAG.zip")
+          while read -r _ file; do assets+=("dist/$file"); done < "$RUNNER_TEMP/release-files.txt"
+          # A real release comes only from main, on a push or on a manual run
+          # whose dry_run is exactly false. Any other value, an empty one
+          # included, gives the dry run.
+          if [ "$GITHUB_REF_NAME" != main ]; then
+            why="this run is on $GITHUB_REF_NAME, and only a run on main publishes"
+          elif [ "$GITHUB_EVENT_NAME" = push ] || [ "$DRY_RUN" = false ]; then
+            why=""
+          else
+            why="dry_run is ${DRY_RUN:-empty}"
+          fi
+          if [ -n "$why" ]; then
+            echo "Dry run, because $why. A real run would create the tag $TAG at $GITHUB_SHA and a release with these files:"
             ls -l "${assets[@]}"
             echo
             cat "$RUNNER_TEMP/notes.md"

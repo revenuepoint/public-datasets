@@ -90,7 +90,7 @@ and the one in a given release at `https://github.com/revenuepoint/public-datase
 pandas and DuckDB read the compressed file directly:
 
 ```python
-orgs = pd.read_csv("https://github.com/revenuepoint/public-datasets/releases/latest/download/us-exempt-organizations.csv.gz", dtype=str)
+orgs = pd.read_csv("https://github.com/revenuepoint/public-datasets/releases/latest/download/us-exempt-organizations.csv.gz", dtype=str, keep_default_na=False)
 ```
 
 ```sql
