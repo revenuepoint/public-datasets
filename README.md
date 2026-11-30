@@ -1,7 +1,8 @@
 # public-datasets
 
 Public reference data that RevenuePoint uses in data engineering and analytics work: geography, prices and
-calendars from US government sources, cleaned into plain CSV files and rebuilt from the source each month.
+calendars from US government sources, and health care provider codes from the National Uniform Claim
+Committee, cleaned into plain CSV files and rebuilt from the source each month.
 
 ## Datasets
 

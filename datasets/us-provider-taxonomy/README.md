@@ -21,10 +21,10 @@ The Health Care Provider Taxonomy Code Set that the National Uniform Claim Commi
 | `grouping` | The broadest level of the code set, such as Allopathic & Osteopathic Physicians or Hospitals. |
 | `classification` | The provider type within the grouping, such as Internal Medicine. |
 | `specialization` | The area of practice within the classification, such as Cardiovascular Disease. Empty for a code that stands for the whole classification. |
-| `definition` | NUCC's definition of the provider type. Empty for a few codes. |
+| `definition` | NUCC's definition of the provider type. Paragraphs in a few definitions are separated by the HTML tag `<br/>`, as in the source. Empty for a few codes. |
 | `notes` | NUCC's sources for the definition and its dated history of changes. Paragraphs are separated by the HTML tag `<br/>`, as in the source. Empty for many codes. |
 | `display_name` | NUCC's short name for the code, such as Cardiovascular Disease Physician. |
-| `section` | Individual or Non-Individual. Non-Individual holds organizations such as hospitals, agencies, laboratories and suppliers. |
+| `section` | Individual or Non-Individual. Non-Individual holds organizations such as hospitals, agencies, laboratories and suppliers. The group practice codes 193200000X Multi-Specialty and 193400000X Single Specialty are filed under Individual. |
 
 ## Notes
 
@@ -32,6 +32,7 @@ The Health Care Provider Taxonomy Code Set that the National Uniform Claim Commi
 - A code stands for a grouping, a classification within it and, when the specialization is filled, a specialization within that. 207RC0000X is the grouping Allopathic & Osteopathic Physicians, the classification Internal Medicine and the specialization Cardiovascular Disease, with the display name Cardiovascular Disease Physician. 207R00000X is Internal Medicine with no specialization.
 - Definitions run to about 2,000 characters and notes to about 1,400, so a spreadsheet may show a long cell cut short. A CSV reader gets every character.
 - The American Medical Association holds the copyright to the code set. NUCC's CSV page states that commercial use, including sales or licensing, needs a license obtained from nucc.org. This dataset is not in the public domain, unlike the government datasets in this repository.
+- A version's number names the year and half in which it takes effect: 25.0 took effect January 1, 2025 and 26.1 July 1, 2026. NUCC sometimes keeps one version in effect for two periods: 25.1 covered July 2025 and January 2026, so there is no version 26.0.
 - Rows are in code order. NUCC's file lists them by grouping.
 
 ## Use it

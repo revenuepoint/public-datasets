@@ -94,7 +94,12 @@ DATASET = Dataset(
             "that stands for the whole classification.",
             optional=True,
         ),
-        Column("definition", "NUCC's definition of the provider type. Empty for a few codes.", optional=True),
+        Column(
+            "definition",
+            "NUCC's definition of the provider type. Paragraphs in a few definitions are separated by the "
+            "HTML tag `<br/>`, as in the source. Empty for a few codes.",
+            optional=True,
+        ),
         Column(
             "notes",
             "NUCC's sources for the definition and its dated history of changes. Paragraphs are separated by "
@@ -105,7 +110,8 @@ DATASET = Dataset(
         Column(
             "section",
             "Individual or Non-Individual. Non-Individual holds organizations such as hospitals, agencies, "
-            "laboratories and suppliers.",
+            "laboratories and suppliers. The group practice codes 193200000X Multi-Specialty and 193400000X "
+            "Single Specialty are filed under Individual.",
             r"Individual|Non-Individual",
         ),
     ],
@@ -122,6 +128,9 @@ DATASET = Dataset(
         "The American Medical Association holds the copyright to the code set. NUCC's CSV page states that "
         "commercial use, including sales or licensing, needs a license obtained from nucc.org. This dataset "
         "is not in the public domain, unlike the government datasets in this repository.",
+        "A version's number names the year and half in which it takes effect: 25.0 took effect January 1, "
+        "2025 and 26.1 July 1, 2026. NUCC sometimes keeps one version in effect for two periods: 25.1 covered "
+        "July 2025 and January 2026, so there is no version 26.0.",
         "Rows are in code order. NUCC's file lists them by grouping.",
     ],
     build=build,
