@@ -8,6 +8,7 @@ from . import (
     us_demographics,
     us_county_to_metro,
     us_county_time_zones,
+    us_exempt_organization_codes,
     us_exempt_organizations,
     us_federal_holidays,
     us_metro_areas,
@@ -20,6 +21,7 @@ from . import (
 ALL = [
     us_states.DATASET,
     us_exempt_organizations.DATASET,
+    us_exempt_organization_codes.DATASET,
     us_counties.DATASET,
     us_rural_urban_codes.DATASET,
     us_county_time_zones.DATASET,

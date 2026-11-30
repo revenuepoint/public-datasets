@@ -38,6 +38,7 @@ from pipeline.datasets import (  # noqa: E402
     us_demographics,
     us_county_to_metro,
     us_county_time_zones,
+    us_exempt_organization_codes,
     us_exempt_organizations,
     us_federal_holidays,
     us_provider_taxonomy,
@@ -1361,6 +1362,113 @@ class ExemptOrganizations(unittest.TestCase):
         fake.modified["eo2.csv"] = "Wed, 09 Dec 2026 05:00:00 GMT"
         with self.assertRaisesRegex(RuntimeError, r"eo2\.csv changed during the build"):
             list(result.rows)
+
+
+class ExemptOrganizationCodes(unittest.TestCase):
+    """The build checks the PDF's checksum and returns the table transcribed in the module."""
+
+    PDF = b"%PDF-1.7 a small stand-in for eo-info.pdf"
+
+    def fetcher(self, content):
+        def fetch(url, headers=None, data=None, info=None, method=None):
+            self.assertEqual(url, "https://www.irs.gov/pub/foia/ig/tege/eo-info.pdf")
+            return content
+
+        return fetch
+
+    def setUp(self):
+        patcher = mock.patch.object(us_exempt_organization_codes, "SHA256", hashlib.sha256(self.PDF).hexdigest())
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.rows = us_exempt_organization_codes.table()
+
+    def test_returns_the_table_when_the_checksum_matches(self):
+        result = us_exempt_organization_codes.build(self.fetcher(self.PDF))
+        self.assertEqual(result.edition, "2026-01")
+        self.assertEqual(result.source_files, ["https://www.irs.gov/pub/foia/ig/tege/eo-info.pdf"])
+        self.assertEqual(result.rows, self.rows)
+
+    def test_a_changed_document_fails_and_names_both_checksums(self):
+        changed = self.PDF + b" revised"
+        expected = hashlib.sha256(self.PDF).hexdigest()
+        with self.assertRaises(RuntimeError) as caught:
+            us_exempt_organization_codes.build(self.fetcher(changed))
+        message = str(caught.exception)
+        self.assertIn(hashlib.sha256(changed).hexdigest(), message)
+        self.assertIn(expected, message)
+        self.assertIn("A person must compare the new document with the table", message)
+
+    def test_a_response_that_is_no_pdf_fails_as_a_bad_download(self):
+        for content in (b"", b"<html>error</html>"):
+            with self.subTest(content=content):
+                with self.assertRaises(RuntimeError) as caught:
+                    us_exempt_organization_codes.build(self.fetcher(content))
+                message = str(caught.exception)
+                self.assertIn("did not return a PDF", message)
+                self.assertNotIn("A person must compare", message)
+
+    def test_no_repeated_key_and_no_empty_meaning(self):
+        keys = [(r["column"], r["scope"], r["code"]) for r in self.rows]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertTrue(all(r["meaning"] and r["meaning"] == r["meaning"].strip() for r in self.rows))
+        self.assertTrue(all("  " not in r["meaning"] for r in self.rows), "no doubled spaces from the page layout")
+
+    def test_every_column_is_a_code_column_of_the_organizations(self):
+        organizations = {c.name for c in us_exempt_organizations.DATASET.columns}
+        self.assertLessEqual({r["column"] for r in self.rows}, organizations)
+        self.assertEqual({r["column"] for r in self.rows}, set(us_exempt_organization_codes.CODE))
+
+    def test_scope_is_filled_exactly_for_classification_codes(self):
+        for row in self.rows:
+            with self.subTest(row=row):
+                self.assertEqual(bool(row["scope"]), row["column"] == "classification_codes")
+        subsections = {r["scope"] for r in self.rows if r["column"] == "classification_codes"}
+        self.assertIn("03", subsections)
+        self.assertIn("92", subsections)
+
+    def test_well_known_rows_have_the_pdf_wording(self):
+        meanings = {(r["column"], r["scope"], r["code"]): r["meaning"] for r in self.rows}
+        for key, meaning in (
+            (("classification_codes", "03", "1"), "Charitable Organization"),
+            (("classification_codes", "03", "7"), "Religious Organization"),
+            (("foundation_code", "", "04"), "Private non-operating foundation"),
+            (("deductibility_code", "", "1"), "Contributions are deductible."),
+            (("filing_requirement_code", "", "00"), "990 - Not required to file (all other)"),
+            (("asset_code", "", "9"), "50,000,000 to greater"),
+            (("income_code", "", "9"), "50,000,000 to greater"),
+            (("activity_codes", "", "001"), "Church, synagogue, etc"),
+            (("activity_codes", "", "998"), '"Unspecified"'),
+            (("ntee_code", "", "X"), "Religion-Related"),
+            (("ntee_code", "", "X20"), "Christianity"),
+            (("ntee_code", "", "F31"), "Psychiatric, Mental Health Hospital"),
+            (("ntee_code", "", "M99"), "Public Safety, Disaster Preparedness & Relief N.E.C"),
+        ):
+            with self.subTest(key=key):
+                self.assertEqual(meanings.get(key), meaning)
+
+    def test_passes_the_checks(self):
+        self.assertEqual(checks.validate(us_exempt_organization_codes.DATASET, self.rows, {}), [])
+
+    def test_the_patterns_catch_a_shifted_column(self):
+        good = self.rows[0]
+        for change, column in (
+            ({"column": "Foundation_code"}, "column"),
+            ({"code": "Private non-operating foundation"}, "code"),
+            ({"scope": "3"}, "scope"),
+            ({"meaning": ""}, "meaning"),
+        ):
+            with self.subTest(column=column):
+                problems = checks.validate(us_exempt_organization_codes.DATASET, [{**good, **change}], {})
+                self.assertTrue(any(p.startswith(f"{column}: 1 bad values") for p in problems), problems)
+
+    def test_a_code_that_lost_its_zero_fails(self):
+        foundation = [("4", "Private non-operating foundation")]
+        with mock.patch.object(us_exempt_organization_codes, "SETS", [("foundation_code", foundation)]):
+            with self.assertRaisesRegex(RuntimeError, r"wrong form for foundation_code"):
+                us_exempt_organization_codes.table()
+        with mock.patch.object(us_exempt_organization_codes, "CLASSIFICATION", [("3", "1", "Charitable Organization")]):
+            with self.assertRaisesRegex(RuntimeError, r"wrong form for classification_codes"):
+                us_exempt_organization_codes.table()
 
 
 class ReleaseDatasets(unittest.TestCase):
