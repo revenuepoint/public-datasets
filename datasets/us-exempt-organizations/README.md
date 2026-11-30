@@ -56,7 +56,7 @@ Every organization the IRS recognizes as exempt from federal income tax, about 2
 - The address is the filing address, which the IRS says generally locates the organization's headquarters and may differ from where it operates.
 - The file has about 2 million rows, and a spreadsheet sheet holds 1,048,576. To open one state in Excel, filter it first, for example with DuckDB: `copy (select * from read_csv('https://github.com/revenuepoint/public-datasets/releases/latest/download/us-exempt-organizations.csv.gz', all_varchar = true) where state_abbr = 'VT') to 'vt.csv'`.
 - Open every column as text. A reader that guesses types turns the EIN 010674605 into 10674605 and the subsection code 03 into 3. In pandas, also pass `keep_default_na=False`: about 110 values of `secondary_name` and `street` are the text NA, which pandas otherwise reads as missing.
-- The IRS explains every code in [eo-info.pdf](https://www.irs.gov/pub/irs-soi/eo-info.pdf), which lists the subsection and classification codes, the activity codes and the NTEE codes in full. The descriptions above give the most common values. Codes the PDF leaves out are kept as the IRS writes them.
+- The IRS explains every code in [eo-info.pdf](https://www.irs.gov/pub/foia/ig/tege/eo-info.pdf), which lists the subsection and classification codes, the activity codes and the NTEE codes in full. The descriptions above give the most common values. Codes the PDF leaves out are kept as the IRS writes them.
 
 ## Use it
 

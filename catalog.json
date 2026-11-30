@@ -73,6 +73,17 @@
       "https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2023/delineation-files/list1_2023.xlsx"
     ]
   },
+  "us-exempt-organization-codes": {
+    "bytes": 51063,
+    "changed": "2026-11-29",
+    "checked": "2026-11-29",
+    "edition": "2026-01",
+    "rows": 1063,
+    "sha256": "3e6f6ce95dca14b66cc1af53e64a9ed7deae16c4d584f9e048fedc221de5cd00",
+    "source_files": [
+      "https://www.irs.gov/pub/foia/ig/tege/eo-info.pdf"
+    ]
+  },
   "us-exempt-organizations": {
     "bytes": 345821922,
     "changed": "2026-11-29",

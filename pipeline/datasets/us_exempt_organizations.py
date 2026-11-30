@@ -12,7 +12,9 @@ from typing import Iterator
 from ..common import Column, Dataset, Fetch, Result
 
 PAGE = "https://www.irs.gov/charities-non-profits/exempt-organizations-business-master-file-extract-eo-bmf"
-CODES = "https://www.irs.gov/pub/irs-soi/eo-info.pdf"
+# The edition the IRS links from the extract's page. An older edition stays at
+# https://www.irs.gov/pub/irs-soi/eo-info.pdf.
+CODES = "https://www.irs.gov/pub/foia/ig/tege/eo-info.pdf"
 # The IRS splits the file into four regions. Region 4 holds Puerto Rico, the
 # island territories and nations, and military and foreign addresses.
 FILES = [f"https://www.irs.gov/pub/irs-soi/eo{region}.csv" for region in (1, 2, 3, 4)]

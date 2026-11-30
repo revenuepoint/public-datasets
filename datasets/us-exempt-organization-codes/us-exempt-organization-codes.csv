@@ -1,0 +1,1064 @@
+column,scope,code,meaning
+affiliation_code,,1,"Central - This code is used if the organization is a central type organization (no group exemption) of a National, Regional or Geographic grouping of organizations."
+affiliation_code,,2,"Intermediate - This code is used if the organization is an intermediate organization (no group exemption) of a National, Regional or Geographic grouping of organizations (such as a state headquarters of a national organization)."
+affiliation_code,,3,"Independent - This code is used if the organization is an independent organization or an independent auxiliary (i.e., not affiliated with a National, Regional, or Geographic grouping of organizations)."
+affiliation_code,,6,Central - This code is used if the organization is a parent (group ruling) and is not a church or 501(c)(1) organization.
+affiliation_code,,7,"Intermediate - This code is used if the organization is a group exemption intermediate organization of a National, Regional or Geographic grouping of organizations."
+affiliation_code,,8,Central - This code is used if the organization is a parent (group ruling) and is a church or 501(c)(1) organization.
+affiliation_code,,9,Subordinate - This code is used if the organization is a subordinate in a group ruling.
+deductibility_code,,1,Contributions are deductible.
+deductibility_code,,2,Contributions are not deductible.
+deductibility_code,,4,Contributions are deductible by treaty (foreign organizations).
+foundation_code,,00,All organizations except 501(c)(3)
+foundation_code,,02,Private operating foundation exempt from paying excise taxes on investment income
+foundation_code,,03,Private operating foundation (other)
+foundation_code,,04,Private non-operating foundation
+foundation_code,,09,Suspense
+foundation_code,,10,Church 170(b)(1)(A)(i)
+foundation_code,,11,School 170(b)(1)(A)(ii)
+foundation_code,,12,Hospital or medical research organization 170(b)(1)(A)(iii)
+foundation_code,,13,Organization that operates for the benefit of a college or university and is owned or operated by a governmental unit 170(b)(1)(A)(iv)
+foundation_code,,14,Governmental unit 170(b)(1)(A)(v)
+foundation_code,,15,Organization that receives a substantial part of its support from a governmental unit or the general public 170(b)(1)(A)(vi)
+foundation_code,,16,"Organization that normally receives no more than one-third of its support from gross investment income and unrelated business income and at the same time more than one-third of its support from contributions, fees, and gross receipts related to exempt purposes 509(a)(2)"
+foundation_code,,17,Organizations operated solely for the benefit of and in conjunction with organizations described in 10 through 16 above 509(a)(3)
+foundation_code,,18,Organization organized and operated to test for public safety 509(a)(4)
+foundation_code,,21,509(a)(3) Type I
+foundation_code,,22,509(a)(3) Type II
+foundation_code,,23,509(a)(3) Type III functionally integrated
+foundation_code,,24,509(a)(3) Type III not functionally integrated
+foundation_code,,25,Agriculture research organization 170(b)(1)(A)(ix)
+organization_code,,1,Corporation
+organization_code,,2,Trust
+organization_code,,3,Co-operative
+organization_code,,4,Partnership
+organization_code,,5,Association
+exempt_status_code,,01,Unconditional Exemption
+exempt_status_code,,02,Conditional Exemption
+exempt_status_code,,12,Trust described in section 4947(a)(2) of the Internal Revenue Code
+exempt_status_code,,25,Organization terminating its private foundation status under section 507(b)(1)(B) of the Code
+asset_code,,0,0
+asset_code,,1,"1 to 9,999"
+asset_code,,2,"10,000 to 24,999"
+asset_code,,3,"25,000 to 99,999"
+asset_code,,4,"100,000 to 499,999"
+asset_code,,5,"500,000 to 999,999"
+asset_code,,6,"1,000,000 to 4,999,999"
+asset_code,,7,"5,000,000 to 9,999,999"
+asset_code,,8,"10,000,000 to 49,999,999"
+asset_code,,9,"50,000,000 to greater"
+income_code,,0,0
+income_code,,1,"1 to 9,999"
+income_code,,2,"10,000 to 24,999"
+income_code,,3,"25,000 to 99,999"
+income_code,,4,"100,000 to 499,999"
+income_code,,5,"500,000 to 999,999"
+income_code,,6,"1,000,000 to 4,999,999"
+income_code,,7,"5,000,000 to 9,999,999"
+income_code,,8,"10,000,000 to 49,999,999"
+income_code,,9,"50,000,000 to greater"
+filing_requirement_code,,01,990 (all other) or 990EZ return
+filing_requirement_code,,02,"990 - Required to file Form 990-N - Income less than $50,000 per year"
+filing_requirement_code,,03,990 - Group return
+filing_requirement_code,,04,"990 - Required to file Form 990-BL, Black Lung Trusts"
+filing_requirement_code,,06,990 - Not required to file (church)
+filing_requirement_code,,07,990 - Government 501(c)(1)
+filing_requirement_code,,13,990 - Not required to file (religious organization)
+filing_requirement_code,,14,990 - Not required to file (instrumentalities of states or political subdivisions)
+filing_requirement_code,,00,990 - Not required to file (all other)
+pf_filing_requirement_code,,1,990-PF return
+pf_filing_requirement_code,,0,No 990-PF return
+classification_codes,01,1,Government Instrumentality
+classification_codes,02,1,Title-Holding Corporation
+classification_codes,03,1,Charitable Organization
+classification_codes,03,2,Educational Organization
+classification_codes,03,3,Literary Organization
+classification_codes,03,4,Organization to Prevent Cruelty to Animals
+classification_codes,03,5,Organization to Prevent Cruelty to Children
+classification_codes,03,6,Organization for Public Safety Testing
+classification_codes,03,7,Religious Organization
+classification_codes,03,8,Scientific Organization
+classification_codes,04,1,Civic League
+classification_codes,04,2,Local Association of Employees
+classification_codes,04,3,Social Welfare Organization
+classification_codes,05,1,Agricultural Organization
+classification_codes,05,2,Horticultural Organization
+classification_codes,05,3,Labor Organization
+classification_codes,06,1,Board of Trade
+classification_codes,06,2,Business League
+classification_codes,06,3,Chamber of Commerce
+classification_codes,06,4,Real Estate Board
+classification_codes,07,1,"Pleasure, Recreational, or Social Club"
+classification_codes,08,1,"Fraternal Beneficiary Society, Order or Association"
+classification_codes,09,1,Voluntary Employees' Beneficiary Association (Non-Govt. Emps.)
+classification_codes,09,2,Voluntary Employees' Beneficiary Association (Govt. Emps.)
+classification_codes,10,1,Domestic Fraternal Societies and Associations
+classification_codes,11,1,Teachers Retirement Fund Assoc.
+classification_codes,12,1,Benevolent Life Insurance Assoc.
+classification_codes,12,2,Mutual Ditch or Irrigation Co.
+classification_codes,12,3,Mutual Cooperative Telephone Co.
+classification_codes,12,4,Organization Like Those on Three Preceding Lines
+classification_codes,13,1,Burial Association
+classification_codes,13,2,Cemetery Company
+classification_codes,14,1,Credit Union
+classification_codes,14,2,Other Mutual Corp. or Assoc.
+classification_codes,15,1,Mutual Insurance Company or Assoc. Other Than Life or Marine
+classification_codes,16,1,Corp. Financing Crop Operations
+classification_codes,17,1,Supplemental Unemployment Compensation Trust or Plan
+classification_codes,18,1,Employee Funded Pension Trust (Created Before 6/25/59)
+classification_codes,19,1,Post or Organization of War Veterans
+classification_codes,20,1,Legal Service Organization
+classification_codes,21,1,Black Lung Trust
+classification_codes,22,1,Multiemployer Pension Plan
+classification_codes,23,1,Veterans Assoc. Formed Prior to 1880
+classification_codes,24,1,Trust Described in Sect. 4049 of ERISA
+classification_codes,25,1,"Title Holding Co. for Pensions, etc."
+classification_codes,26,1,State-Sponsored High Risk Health Insurance Organizations
+classification_codes,27,1,State-Sponsored Workers' Compensation Reinsurance
+classification_codes,29,1,ACA 1322 Qualified Nonprofit Health Insurance Issuers
+classification_codes,40,1,Apostolic and Religious Org. (501(d))
+classification_codes,50,1,Cooperative Hospital Service Organization (501(e))
+classification_codes,60,1,Cooperative Service Organization of Operating Educational Organization (501(f))
+classification_codes,70,1,Child Care Organization (501(k))
+classification_codes,71,1,Charitable Risk Pool
+classification_codes,81,1,Qualified State-Sponsored Tuition Program
+classification_codes,92,1,4947(a)(1) - Private Foundation (Form 990PF Filer)
+activity_codes,,001,"Church, synagogue, etc"
+activity_codes,,002,Association or convention of churches
+activity_codes,,003,Religious order
+activity_codes,,004,Church auxiliary
+activity_codes,,005,Mission
+activity_codes,,006,Missionary activities
+activity_codes,,007,Evangelism
+activity_codes,,008,Religious publishing activities
+activity_codes,,029,Other religious activities
+activity_codes,,030,"School, college, trade school, etc."
+activity_codes,,031,"Special school for the blind, handicapped, etc"
+activity_codes,,032,Nursery school
+activity_codes,,033,Faculty group
+activity_codes,,034,Alumni association or group
+activity_codes,,035,Parent or parent-teachers association
+activity_codes,,036,Fraternity or sorority
+activity_codes,,037,Other student society or group
+activity_codes,,038,School or college athletic association
+activity_codes,,039,Scholarships for children of employees
+activity_codes,,040,Scholarships (other)
+activity_codes,,041,Student loans
+activity_codes,,042,Student housing activities
+activity_codes,,043,Other student aid
+activity_codes,,044,Student exchange with foreign country
+activity_codes,,045,Student operated business
+activity_codes,,046,Private school
+activity_codes,,059,Other school related activities
+activity_codes,,060,"Museum, zoo, planetarium, etc."
+activity_codes,,061,Library
+activity_codes,,062,"Historical site, records or reenactment"
+activity_codes,,063,Monument
+activity_codes,,064,"Commemorative event (centennial, festival, pageant, etc.)"
+activity_codes,,065,Fair
+activity_codes,,088,Community theatrical group
+activity_codes,,089,Singing society or group
+activity_codes,,090,Cultural performances
+activity_codes,,091,Art exhibit
+activity_codes,,092,Literary activities
+activity_codes,,093,Cultural exchanges with foreign country
+activity_codes,,094,Genealogical activities
+activity_codes,,119,Other cultural or historical activities
+activity_codes,,120,Publishing activities
+activity_codes,,121,Radio or television broadcasting
+activity_codes,,122,Producing films
+activity_codes,,123,"Discussion groups, forums, panels lectures, etc."
+activity_codes,,124,Study and research (non-scientific)
+activity_codes,,125,Giving information or opinion (see also Advocacy)
+activity_codes,,126,Apprentice training
+activity_codes,,149,Other instruction and training
+activity_codes,,150,Hospital
+activity_codes,,151,Hospital auxiliary
+activity_codes,,152,Nursing or convalescent home
+activity_codes,,153,Care and housing for the aged (see also 382)
+activity_codes,,154,Health clinic
+activity_codes,,155,Rural medical facility
+activity_codes,,156,Blood bank
+activity_codes,,157,Cooperative hospital service organization
+activity_codes,,158,Rescue and emergency service
+activity_codes,,159,Nurses register or bureau
+activity_codes,,160,Aid to the handicapped (see also 031)
+activity_codes,,161,Scientific research (diseases)
+activity_codes,,162,Other medical research
+activity_codes,,163,"Health insurance (medical, dental, optical, etc.)"
+activity_codes,,164,Prepared group health plan
+activity_codes,,165,Community health planning
+activity_codes,,166,Mental health care
+activity_codes,,167,Group medical practice association
+activity_codes,,168,In-faculty group practice association
+activity_codes,,169,"Hospital pharmacy, parking facility, food services, etc."
+activity_codes,,179,Other health services
+activity_codes,,180,Contact or sponsored scientific research for industry
+activity_codes,,181,Scientific research for government
+activity_codes,,199,Other scientific research activities
+activity_codes,,200,"Business promotion (chamber of commerce, business league, etc."
+activity_codes,,201,Real estate association
+activity_codes,,202,Board of trade
+activity_codes,,203,Regulating business
+activity_codes,,204,Promotion of fair business practices
+activity_codes,,205,Professional association
+activity_codes,,206,Professional association auxiliary
+activity_codes,,207,Industry trade shows
+activity_codes,,208,Convention displays
+activity_codes,,209,"Research, development and testing"
+activity_codes,,210,Professional athletic league
+activity_codes,,211,Underwriting municipal insurance
+activity_codes,,212,Assigned risk insurance activities
+activity_codes,,213,Tourist bureau
+activity_codes,,229,Other business or professional group
+activity_codes,,230,Farming
+activity_codes,,231,Farm bureau
+activity_codes,,232,Agricultural group
+activity_codes,,233,Horticultural group
+activity_codes,,234,Farmers cooperative marketing or purchasing
+activity_codes,,235,Farmers cooperative marketing or purchasing
+activity_codes,,236,Dairy herd improvement association
+activity_codes,,237,Breeders association
+activity_codes,,249,Other farming and related activities
+activity_codes,,250,"Mutual ditch, irrigation, telephone, electric company or like organization"
+activity_codes,,251,Credit union
+activity_codes,,252,"Reserve funds or insurance for domestic building and loan association, cooperative bank, or mutual savings bank"
+activity_codes,,253,Mutual insurance company
+activity_codes,,254,Corporation organized under an Act of Congress (see also use (904)
+activity_codes,,259,Other mutual organization
+activity_codes,,260,"Fraternal Beneficiary society, order, or association"
+activity_codes,,261,Improvement of conditions of workers
+activity_codes,,262,Association of municipal employees
+activity_codes,,263,Association of employees
+activity_codes,,264,Employee or member welfare association
+activity_codes,,265,"Sick, accident, death, or similar benefits"
+activity_codes,,266,Strike benefits
+activity_codes,,267,Unemployment benefits
+activity_codes,,268,Pension or retirement benefits
+activity_codes,,269,Vacation benefits
+activity_codes,,279,Other services or benefits to members or employees
+activity_codes,,280,Country club
+activity_codes,,281,Hobby club
+activity_codes,,282,Dinner club
+activity_codes,,283,Variety club
+activity_codes,,284,Dog club
+activity_codes,,285,Women's club
+activity_codes,,286,Hunting or fishing club
+activity_codes,,287,Swimming or tennis club
+activity_codes,,288,Other sports club
+activity_codes,,296,Community center
+activity_codes,,297,"Community recreational facilities (park, playground, etc)"
+activity_codes,,298,Training in sports
+activity_codes,,299,Travel tours
+activity_codes,,300,Amateur athletic association
+activity_codes,,301,Fundraising athletic or sports event
+activity_codes,,317,Other sports or athletic activities
+activity_codes,,318,Other recreational activities
+activity_codes,,319,Other social activities
+activity_codes,,320,"Boy Scouts, Girl Scouts, etc."
+activity_codes,,321,"Boys Club, Little League, etc."
+activity_codes,,322,"FFA, FHA, 4-H club, etc."
+activity_codes,,323,Key club
+activity_codes,,324,"YMCA, YWCA, etc."
+activity_codes,,325,Camp
+activity_codes,,326,"Care and housing of children (orphanage, etc)"
+activity_codes,,327,Prevention of cruelty to children
+activity_codes,,328,Combat juvenile delinquency
+activity_codes,,349,Other youth organization or activities
+activity_codes,,350,Preservation of natural resources (conservation)
+activity_codes,,351,"Combating or preventing pollution (air, water, etc)"
+activity_codes,,352,Land acquisition for preservation
+activity_codes,,353,Soil or water conservation
+activity_codes,,354,Preservation of scenic beauty
+activity_codes,,355,Wildlife sanctuary or refuge
+activity_codes,,356,Garden club
+activity_codes,,379,"Other conservation, environmental or beautification activities"
+activity_codes,,380,Low-income housing
+activity_codes,,381,Low and moderate income housing
+activity_codes,,382,Housing for the aged (see also 153)
+activity_codes,,398,Instruction and guidance on housing
+activity_codes,,399,Other housing activities
+activity_codes,,400,"Area development, redevelopment of renewal"
+activity_codes,,401,Homeowners’ association
+activity_codes,,402,Other activity aimed to combating community deterioration
+activity_codes,,403,Attracting new industry or retaining industry in an area
+activity_codes,,404,Community promotion
+activity_codes,,405,Loans or grants for minority businesses
+activity_codes,,406,Crime prevention
+activity_codes,,407,Voluntary firemen's organization or auxiliary
+activity_codes,,408,Community service organization
+activity_codes,,429,Other inner city or community benefit activities
+activity_codes,,430,Defense of human and civil rights
+activity_codes,,431,"Elimination of prejudice and discrimination (race, religion, sex, national origin, etc)"
+activity_codes,,432,Lessen neighborhood tensions
+activity_codes,,449,Other civil rights activities
+activity_codes,,460,Public interest litigation activities
+activity_codes,,461,Other litigation or support of litigation
+activity_codes,,462,Legal aid to indigents
+activity_codes,,463,Providing bail
+activity_codes,,465,Plan under IRC section 120
+activity_codes,,480,"Propose, support, or oppose legislation"
+activity_codes,,481,Voter information on issues or candidates
+activity_codes,,482,"Voter education (mechanics of registering, voting etc.)"
+activity_codes,,483,"Support, oppose, or rate political candidates"
+activity_codes,,484,Provide facilities or services for political campaign activities
+activity_codes,,509,Other legislative and political activities
+activity_codes,,510,Firearms control
+activity_codes,,511,Selective Service System
+activity_codes,,512,National defense policy
+activity_codes,,513,Weapons systems
+activity_codes,,514,Government spending
+activity_codes,,515,Taxes or tax exemption
+activity_codes,,516,Separation of church and state
+activity_codes,,517,Government aid to parochial schools
+activity_codes,,518,U.S. foreign policy
+activity_codes,,519,U.S. military involvement
+activity_codes,,520,Pacifism and peace
+activity_codes,,521,Economic-political system of U.S.
+activity_codes,,522,Anti-communism
+activity_codes,,523,Right to work
+activity_codes,,524,Zoning or rezoning
+activity_codes,,525,Location of highway or transportation system
+activity_codes,,526,Rights of criminal defendants
+activity_codes,,527,Capital punishment
+activity_codes,,528,Stricter law enforcement
+activity_codes,,529,Ecology or conservation
+activity_codes,,530,Protection of consumer interests
+activity_codes,,531,Medical care service
+activity_codes,,532,Welfare systems
+activity_codes,,533,Urban renewal
+activity_codes,,534,Busing student to achieve racial balance
+activity_codes,,535,Racial integration
+activity_codes,,536,Use of intoxicating beverage
+activity_codes,,537,Use of drugs or narcotics
+activity_codes,,538,Use of tobacco
+activity_codes,,539,Prohibition of erotica
+activity_codes,,540,Sex education in public schools
+activity_codes,,541,Population control
+activity_codes,,542,Birth control methods
+activity_codes,,543,Legalized abortion
+activity_codes,,559,Other matters
+activity_codes,,560,"Supplying money, goods or services to the poor"
+activity_codes,,561,Gifts or grants to individuals (other than scholarships)
+activity_codes,,562,Other loans to individuals
+activity_codes,,563,Marriage counseling
+activity_codes,,564,Family planning
+activity_codes,,565,Credit counseling and assistance
+activity_codes,,566,"Job training, counseling, or assistance"
+activity_codes,,567,Draft counseling
+activity_codes,,568,Vocational counseling
+activity_codes,,569,Referral service (social agencies)
+activity_codes,,572,Rehabilitating convicts or ex-convicts
+activity_codes,,573,"Rehabilitating alcoholics, drug abusers, compulsive gamblers, etc."
+activity_codes,,574,Day care center
+activity_codes,,575,Services for the aged (see also 153 ad 382)
+activity_codes,,600,"Community Chest, United Way, etc."
+activity_codes,,601,Booster club
+activity_codes,,602,"Gifts, grants, or loans to other organizations"
+activity_codes,,603,Non-financial services of facilities to other organizations
+activity_codes,,900,Cemetery or burial activities
+activity_codes,,901,"Perpetual (care fund (cemetery, columbarium, etc)"
+activity_codes,,902,Emergency or disaster aid fund
+activity_codes,,903,Community trust or component
+activity_codes,,904,Government instrumentality or agency (see also 254)
+activity_codes,,905,Testing products for public safety
+activity_codes,,906,Consumer interest group
+activity_codes,,907,Veterans activities
+activity_codes,,908,Patriotic activities
+activity_codes,,909,Non-exempt charitable trust described in section 4947(a)(1) of the Code
+activity_codes,,910,Domestic organization with activities outside U.S.
+activity_codes,,911,Foreign organization
+activity_codes,,912,Title holding corporation
+activity_codes,,913,Prevention of cruelty to animals
+activity_codes,,914,Achievement pries of awards
+activity_codes,,915,Erection or maintenance of public building or works
+activity_codes,,916,"Cafeteria, restaurant, snack bar, food services, etc."
+activity_codes,,917,"Thrift ship, retail outlet, etc."
+activity_codes,,918,"Book, gift or supply store"
+activity_codes,,919,Advertising
+activity_codes,,920,Association of employees
+activity_codes,,921,Loans or credit reporting
+activity_codes,,922,Endowment fund or financial services
+activity_codes,,923,"Indians (tribes, cultures, etc.)"
+activity_codes,,924,Traffic or tariff bureau
+activity_codes,,925,Section 501(c)(1) with 50% deductibility
+activity_codes,,926,Government instrumentality other than section 501(c)
+activity_codes,,927,Fundraising
+activity_codes,,928,4947(a)(2) trust
+activity_codes,,930,Prepaid legal services pan exempt under IRC section 501(c)(20)
+activity_codes,,931,Withdrawal liability payment fund
+activity_codes,,990,Section 501(k) child care organization
+activity_codes,,994,Described in section 170(b)1)(a)(vi) of the Code
+activity_codes,,995,Described in section 509(a)(2) of the Code
+activity_codes,,998,"""Unspecified"""
+ntee_code,,A,"Arts, Culture and Humanities"
+ntee_code,,B,Education
+ntee_code,,C,Environment
+ntee_code,,D,Animal-Related
+ntee_code,,E,Health Care
+ntee_code,,F,Mental Health & Crisis Intervention
+ntee_code,,G,Voluntary Health Associations & Medical Disciplines
+ntee_code,,H,Medical Research
+ntee_code,,I,Crime & Legal-Related
+ntee_code,,J,Employment
+ntee_code,,K,"Food, Agriculture and Nutrition"
+ntee_code,,L,Housing & Shelter
+ntee_code,,M,"Public Safety, Disaster Preparedness and Relief"
+ntee_code,,N,Recreation & Sports
+ntee_code,,O,Youth Development
+ntee_code,,P,Human Services
+ntee_code,,Q,"International, Foreign Affairs and National Security"
+ntee_code,,R,"Civil Rights, Social Action & Advocacy"
+ntee_code,,S,Community Improvement & Capacity Building
+ntee_code,,T,"Philanthropy, Voluntarism and Grantmaking Foundations"
+ntee_code,,U,Science & Technology
+ntee_code,,V,Social Science
+ntee_code,,W,Public & Societal Benefit
+ntee_code,,X,Religion-Related
+ntee_code,,Y,Mutual & Membership Benefit
+ntee_code,,Z,Unknown
+ntee_code,,A01,Alliance/Advocacy Organizations
+ntee_code,,A02,Management & Technical Assistance
+ntee_code,,A03,"Professional Societies, Associations"
+ntee_code,,A05,Research Institutes and/or Public Policy Analysis
+ntee_code,,A11,Single Organization Support
+ntee_code,,A12,Fund Raising and/or Fund Distribution
+ntee_code,,A19,Nonmonetary Support N.E.C.*
+ntee_code,,A20,"Arts, Cultural Organizations - Multipurpose"
+ntee_code,,A23,"Cultural, Ethnic Awareness"
+ntee_code,,A24,Folk Arts
+ntee_code,,A25,Arts Education
+ntee_code,,A26,Arts Council/Agency
+ntee_code,,A27,Community Celebrations
+ntee_code,,A30,"Media, Communications Organizations"
+ntee_code,,A31,"Film, Video"
+ntee_code,,A32,Television
+ntee_code,,A33,"Printing, Publishing"
+ntee_code,,A34,Radio
+ntee_code,,A40,Visual Arts Organizations
+ntee_code,,A50,"Museum, Museum Activities"
+ntee_code,,A51,Art Museums
+ntee_code,,A52,Children's Museums
+ntee_code,,A53,Folk Arts Museums
+ntee_code,,A54,History Museums
+ntee_code,,A56,"Natural History, Natural Science Museums"
+ntee_code,,A57,Science and Technology Museums
+ntee_code,,A60,Performing Arts Organizations
+ntee_code,,A61,Performing Arts Centers
+ntee_code,,A62,Dance
+ntee_code,,A63,Ballet
+ntee_code,,A65,Theater
+ntee_code,,A68,Music
+ntee_code,,A69,Symphony Orchestras
+ntee_code,,A6A,Opera
+ntee_code,,A6B,"Singing, Choral"
+ntee_code,,A6C,"Music Groups, Bands, Ensembles"
+ntee_code,,A6E,Performing Arts Schools
+ntee_code,,A70,Humanities Organizations
+ntee_code,,A80,"Historical Societies, Related Historical Activities"
+ntee_code,,A82,Historical Societies & Historic Preservation
+ntee_code,,A84,Commemorative Events
+ntee_code,,A90,Arts Service Organizations and Activities
+ntee_code,,A99,"Arts, Culture, and Humanities N.E.C."
+ntee_code,,B01,Alliance/Advocacy Organizations
+ntee_code,,B02,Management & Technical Assistance
+ntee_code,,B03,"Professional Societies, Associations"
+ntee_code,,B05,Research Institutes and/or Public Policy Analysis
+ntee_code,,B11,Single Organization Support
+ntee_code,,B12,Fund Raising and/or Fund Distribution
+ntee_code,,B19,Nonmonetary Support N.E.C.
+ntee_code,,B20,"Elementary, Secondary Education, K - 12"
+ntee_code,,B21,"Kindergarten, Preschool, Nursery School, Early Admissions"
+ntee_code,,B24,"Primary, Elementary Schools"
+ntee_code,,B25,"Secondary, High School"
+ntee_code,,B28,Specialized Education Institutions
+ntee_code,,B30,"Vocational, Technical Schools"
+ntee_code,,B40,Higher Education Institutions
+ntee_code,,B41,Community or Junior Colleges
+ntee_code,,B42,Undergraduate College (4-year)
+ntee_code,,B43,University or Technological Institute
+ntee_code,,B50,"Graduate, Professional Schools (Separate Entities)"
+ntee_code,,B60,"Adult, Continuing Education"
+ntee_code,,B70,Libraries
+ntee_code,,B80,"Student Services, Organizations of Students"
+ntee_code,,B82,"Scholarships, Student Financial Aid Services, Awards"
+ntee_code,,B83,"Student Sororities, Fraternities"
+ntee_code,,B84,Alumni Associations
+ntee_code,,B90,Educational Services and Schools - Other
+ntee_code,,B92,"Remedial Reading, Reading Encouragement"
+ntee_code,,B94,Parent/Teacher Group
+ntee_code,,B99,Education N.E.C.
+ntee_code,,C01,Alliance/Advocacy Organizations
+ntee_code,,C02,Management & Technical Assistance
+ntee_code,,C03,"Professional Societies, Associations"
+ntee_code,,C05,Research Institutes and/or Public Policy Analysis
+ntee_code,,C11,Single Organization Support
+ntee_code,,C12,Fund Raising and/or Fund Distribution
+ntee_code,,C19,Nonmonetary Support N.E.C.
+ntee_code,,C20,Pollution Abatement and Control Services
+ntee_code,,C27,Recycling Programs
+ntee_code,,C30,Natural Resources Conservation and Protection
+ntee_code,,C32,"Water Resource, Wetlands Conservation and Management"
+ntee_code,,C34,Land Resources Conservation
+ntee_code,,C35,Energy Resources Conservation and Development
+ntee_code,,C36,Forest Conservation
+ntee_code,,C40,"Botanical, Horticultural, and Landscape Services"
+ntee_code,,C41,"Botanical Gardens, Arboreta and Botanical Organizations"
+ntee_code,,C42,"Garden Club, Horticultural Program"
+ntee_code,,C50,Environmental Beautification and Aesthetics
+ntee_code,,C60,Environmental Education and Outdoor Survival Programs
+ntee_code,,C99,"Environmental Quality, Protection, and Beautification N.E.C."
+ntee_code,,D01,Alliance/Advocacy Organizations
+ntee_code,,D02,Management & Technical Assistance
+ntee_code,,D03,"Professional Societies, Associations"
+ntee_code,,D05,Research Institutes and/or Public Policy Analysis
+ntee_code,,D11,Single Organization Support
+ntee_code,,D12,Fund Raising and/or Fund Distribution
+ntee_code,,D19,Nonmonetary Support N.E.C.
+ntee_code,,D20,Animal Protection and Welfare
+ntee_code,,D30,"Wildlife Preservation, Protection"
+ntee_code,,D31,Protection of Endangered Species
+ntee_code,,D32,"Bird Sanctuary, Preserve"
+ntee_code,,D33,Fisheries Resources
+ntee_code,,D34,"Wildlife Sanctuary, Refuge"
+ntee_code,,D40,Veterinary Services
+ntee_code,,D50,"Zoo, Zoological Society"
+ntee_code,,D60,Other Services - Specialty Animals
+ntee_code,,D61,"Animal Training, Behavior"
+ntee_code,,D99,Animal-Related N.E.C.
+ntee_code,,E01,Alliance/Advocacy Organizations
+ntee_code,,E02,Management & Technical Assistance
+ntee_code,,E03,"Professional Societies, Associations"
+ntee_code,,E05,Research Institutes and/or Public Policy Analysis
+ntee_code,,E11,Single Organization Support
+ntee_code,,E12,Fund Raising and/or Fund Distribution
+ntee_code,,E19,Nonmonetary Support N.E.C.
+ntee_code,,E20,Hospitals and Related Primary Medical Care Facilities
+ntee_code,,E21,Community Health Systems
+ntee_code,,E22,"Hospital, General"
+ntee_code,,E24,"Hospital, Specialty"
+ntee_code,,E30,"Health Treatment Facilities, Primarily Outpatient"
+ntee_code,,E31,Group Health Practice (Health Maintenance Organizations)
+ntee_code,,E32,"Ambulatory Health Center, Community Clinic"
+ntee_code,,E40,Reproductive Health Care Facilities and Allied Services
+ntee_code,,E42,Family Planning Centers
+ntee_code,,E50,Rehabilitative Medical Services
+ntee_code,,E60,Health Support Services
+ntee_code,,E61,Blood Supply Related
+ntee_code,,E62,"Ambulance, Emergency Medical Transport Services"
+ntee_code,,E65,Organ and Tissue Banks
+ntee_code,,E70,Public Health Program (Includes General Health and Wellness Promotion Services)
+ntee_code,,E80,"Health, General and Financing"
+ntee_code,,E86,"Patient Services - Entertainment, Recreation"
+ntee_code,,E90,Nursing Services (General)
+ntee_code,,E91,"Nursing, Convalescent Facilities"
+ntee_code,,E92,Home Health Care
+ntee_code,,E99,Health - General and Rehabilitative N.E.C.
+ntee_code,,F01,Alliance/Advocacy Organizations
+ntee_code,,F02,Management & Technical Assistance
+ntee_code,,F03,"Professional Societies, Associations"
+ntee_code,,F05,Research Institutes and/or Public Policy Analysis
+ntee_code,,F11,Single Organization Support
+ntee_code,,F12,Fund Raising and/or Fund Distribution
+ntee_code,,F19,Nonmonetary Support N.E.C.
+ntee_code,,F20,"Alcohol, Drug and Substance Abuse, Dependency Prevention and Treatment"
+ntee_code,,F21,"Alcohol, Drug Abuse, Prevention Only"
+ntee_code,,F22,"Alcohol, Drug Abuse, Treatment Only"
+ntee_code,,F30,Mental Health Treatment
+ntee_code,,F31,"Psychiatric, Mental Health Hospital"
+ntee_code,,F32,Community Mental Health Center
+ntee_code,,F33,Residential Mental Health Treatment
+ntee_code,,F40,"Hot Line, Crisis Intervention Services"
+ntee_code,,F42,Rape Victim Services
+ntee_code,,F50,Addictive Disorders N.E.C.
+ntee_code,,F52,Smoking Addiction
+ntee_code,,F53,"Eating Disorder, Addiction"
+ntee_code,,F54,Gambling Addiction
+ntee_code,,F60,"Counseling, Support Groups"
+ntee_code,,F70,Mental Health Disorders
+ntee_code,,F80,Mental Health Association
+ntee_code,,F99,"Mental Health, Crisis Intervention N.E.C."
+ntee_code,,G01,Alliance/Advocacy Organizations
+ntee_code,,G02,Management & Technical Assistance
+ntee_code,,G03,"Professional Societies, Associations"
+ntee_code,,G05,Research Institutes and/or Public Policy Analysis
+ntee_code,,G11,Single Organization Support
+ntee_code,,G12,Fund Raising and/or Fund Distribution
+ntee_code,,G19,Support N.E.C.
+ntee_code,,G20,Birth Defects and Genetic Diseases
+ntee_code,,G25,Down Syndrome
+ntee_code,,G30,Cancer
+ntee_code,,G32,Breast Cancer
+ntee_code,,G40,Diseases of Specific Organs
+ntee_code,,G41,"Eye Diseases, Blindness and Vision Impairments"
+ntee_code,,G42,Ear and Throat Diseases
+ntee_code,,G43,"Heart and Circulatory System Diseases, Disorders"
+ntee_code,,G44,Kidney Disease
+ntee_code,,G45,Lung Disease
+ntee_code,,G48,Brain Disorders
+ntee_code,,G50,"Nerve, Muscle and Bone Diseases"
+ntee_code,,G51,Arthritis
+ntee_code,,G54,Epilepsy
+ntee_code,,G60,Allergy Related Diseases
+ntee_code,,G61,Asthma
+ntee_code,,G70,"Digestive Diseases, Disorders"
+ntee_code,,G80,Specifically Named Diseases
+ntee_code,,G81,AIDS
+ntee_code,,G83,Alzheimer's Disease
+ntee_code,,G84,Autism
+ntee_code,,G90,Medical Disciplines
+ntee_code,,G92,"Biomedicine, Bioengineering"
+ntee_code,,G94,Geriatrics
+ntee_code,,G96,"Neurology, Neuroscience"
+ntee_code,,G98,Pediatrics
+ntee_code,,G99,Voluntary Health Associations & Medical Disciplines N.E.C.
+ntee_code,,G9B,Surgery Specialties
+ntee_code,,H01,Alliance/Advocacy Organizations
+ntee_code,,H02,Management & Technical Assistance
+ntee_code,,H03,"Professional Societies, Associations"
+ntee_code,,H05,Research Institutes and/or Public Policy Analysis
+ntee_code,,H11,Single Organization Support
+ntee_code,,H12,Fund Raising and/or Fund Distribution
+ntee_code,,H19,Support N.E.C.
+ntee_code,,H20,"Birth Defects, Genetic Diseases Research"
+ntee_code,,H25,Down Syndrome Research
+ntee_code,,H30,Cancer Research
+ntee_code,,H32,Breast Cancer Research
+ntee_code,,H40,Diseases of Specific Organ Research
+ntee_code,,H41,"Eye Diseases, Blindness & Vision Impairments Research"
+ntee_code,,H42,Ear and Throat Research
+ntee_code,,H43,"Heart, Circulatory Research"
+ntee_code,,H44,Kidney Diseases Research
+ntee_code,,H45,Lung Diseases Research
+ntee_code,,H48,Brain Disorders Research
+ntee_code,,H50,"Nerve, Muscle, Bone Diseases Research"
+ntee_code,,H51,Arthritis Research
+ntee_code,,H54,Epilepsy Research
+ntee_code,,H60,Allergy Related Disease Research
+ntee_code,,H61,Asthma Research
+ntee_code,,H70,"Digestive Disease, Disorder Research"
+ntee_code,,H80,Specifically Named Diseases Research
+ntee_code,,H81,AIDS Research
+ntee_code,,H83,Alzheimer's Disease Research
+ntee_code,,H84,Autism Research
+ntee_code,,H90,Medical Disciplines Research
+ntee_code,,H92,"Biomedicine, Bioengineering Research"
+ntee_code,,H94,Geriatrics Research
+ntee_code,,H96,"Neurology, Neuroscience Research"
+ntee_code,,H98,Pediatrics Research
+ntee_code,,H99,Medical Research N.E.C.
+ntee_code,,H9B,Surgical Specialties Research
+ntee_code,,I01,Alliance/Advocacy
+ntee_code,,I02,Management & Technical Assistance
+ntee_code,,I03,"Professional Societies, Associations"
+ntee_code,,I05,Research Institutes and Public Policy Analysis
+ntee_code,,I11,Single Organization Support
+ntee_code,,I12,Fund Raising and Fund Distribution
+ntee_code,,I19,Support N.E.C.
+ntee_code,,I20,Crime Prevention
+ntee_code,,I21,Delinquency Prevention
+ntee_code,,I23,Drunk Driving Related
+ntee_code,,I30,Correctional Facilities N.E.C.
+ntee_code,,I31,"Half-Way House for Offenders, Ex-Offenders"
+ntee_code,,I40,Rehabilitation Services for Offenders
+ntee_code,,I43,Inmate Support
+ntee_code,,I44,Prison Alternatives
+ntee_code,,I50,"Administration of Justice, Courts"
+ntee_code,,I51,"Dispute Resolution, Mediation Services"
+ntee_code,,I60,Law Enforcement
+ntee_code,,I70,Protection Against Abuse
+ntee_code,,I71,"Spouse Abuse, Prevention"
+ntee_code,,I72,"Child Abuse, Prevention"
+ntee_code,,I73,"Sexual Abuse, Prevention"
+ntee_code,,I80,Legal Services
+ntee_code,,I83,Public Interest Law
+ntee_code,,I99,"Crime, Legal Related N.E.C."
+ntee_code,,J01,Alliance/Advocacy Organizations
+ntee_code,,J02,Management & Technical Assistance
+ntee_code,,J03,"Professional Societies, Associations"
+ntee_code,,J05,Research Institutes and/or Public Policy Analysis
+ntee_code,,J11,Single Organization Support
+ntee_code,,J12,Fund Raising and Fund Distribution
+ntee_code,,J19,Support N.E.C.
+ntee_code,,J20,Employment Procurement Assistance
+ntee_code,,J21,Vocational Counseling
+ntee_code,,J22,Job Training
+ntee_code,,J30,Vocational Rehabilitation
+ntee_code,,J32,Goodwill Industries
+ntee_code,,J33,Sheltered Employment
+ntee_code,,J40,Labor Unions
+ntee_code,,J99,Employment N.E.C.
+ntee_code,,K01,Alliance/Advocacy
+ntee_code,,K02,Management & Technical Assistance
+ntee_code,,K03,Professional Societies & Associations
+ntee_code,,K05,Research Institutes and Public Policy Analysis
+ntee_code,,K11,Single Organization Support
+ntee_code,,K12,Fund Raising and Fund Distribution
+ntee_code,,K19,Support N.E.C.
+ntee_code,,K20,Agricultural Programs
+ntee_code,,K25,Farmland Preservation
+ntee_code,,K26,Animal Husbandry
+ntee_code,,K28,"Farm Bureau, Grange"
+ntee_code,,K30,Food Programs
+ntee_code,,K31,"Food Banks, Pantries"
+ntee_code,,K34,Congregate Meals
+ntee_code,,K35,Soup Kitchens
+ntee_code,,K36,Meals on Wheels
+ntee_code,,K40,Nutrition
+ntee_code,,K50,Home Economics
+ntee_code,,K6A,Meat Markets
+ntee_code,,K6B,Confectionary and Nut Stores
+ntee_code,,K6C,Caterers
+ntee_code,,K6D,Mobile Food Services
+ntee_code,,K6E,Drinking Places (Alcoholic Beverages)
+ntee_code,,K6F,Snack and Nonalcoholic Beverage Bars
+ntee_code,,K90,Limited-Service Restaurants
+ntee_code,,K91,Supermarkets and Other Grocery (except Convenience) Stores
+ntee_code,,K92,Convenience Stores
+ntee_code,,K93,Fruit and Vegetable Markets
+ntee_code,,K94,All Other Specialty Food Stores
+ntee_code,,K95,Food (Health) Supplement Stores
+ntee_code,,K96,Warehouse Clubs and Supercenters
+ntee_code,,K97,Food Service Contractors
+ntee_code,,K98,Full-Service Restaurants
+ntee_code,,K99,"Food, Agriculture, and Nutrition N.E.C."
+ntee_code,,L01,Alliance/Advocacy Organizations
+ntee_code,,L02,Management & Technical Assistance
+ntee_code,,L03,"Professional Societies, Associations"
+ntee_code,,L05,Research Institutes and Public Policy Analysis
+ntee_code,,L11,Single Organization Support
+ntee_code,,L12,Fund Raising and Fund Distribution
+ntee_code,,L19,Support N.E.C.
+ntee_code,,L20,"Housing Development, Construction, Management"
+ntee_code,,L21,Low-Income & Subsidized Rental Housing
+ntee_code,,L22,Senior Citizens' Housing/Retirement Communities
+ntee_code,,L24,Independent Housing for People with Disabilities
+ntee_code,,L25,Housing Rehabilitation
+ntee_code,,L30,Housing Search Assistance
+ntee_code,,L40,Temporary Housing
+ntee_code,,L41,Homeless Shelters
+ntee_code,,L50,Homeowners & Tenants Associations
+ntee_code,,L80,Housing Support
+ntee_code,,L81,Home Improvement and Repairs
+ntee_code,,L82,Housing Expense Reduction Support
+ntee_code,,L99,"Housing, Shelter N.E.C."
+ntee_code,,M01,Alliance/Advocacy
+ntee_code,,M02,Management & Technical Assistance
+ntee_code,,M03,"Professional Societies, Associations"
+ntee_code,,M05,Research Institutes and Public Policy Analysis
+ntee_code,,M11,Single Organization Support
+ntee_code,,M12,Fund Raising and Fund Distribution
+ntee_code,,M19,Support N.E.C.
+ntee_code,,M20,Disaster Preparedness and Relief Services
+ntee_code,,M23,Search and Rescue Squads
+ntee_code,,M24,Fire Prevention
+ntee_code,,M40,Safety Education
+ntee_code,,M41,First Aid
+ntee_code,,M42,Automotive Safety
+ntee_code,,M60,Public Safety Benevolent Associations
+ntee_code,,M99,"Public Safety, Disaster Preparedness & Relief N.E.C"
+ntee_code,,N01,Alliance/Advocacy
+ntee_code,,N02,Management & Technical Assistance
+ntee_code,,N03,"Professional Societies, Associations"
+ntee_code,,N05,Research Institutes and/or Public Policy Analysis
+ntee_code,,N11,Single Organization Support
+ntee_code,,N12,Fund Raising and Fund Distribution
+ntee_code,,N19,Support N.E.C.
+ntee_code,,N20,Camps
+ntee_code,,N2A,RV (Recreation Vehicle) Parks and Campgrounds
+ntee_code,,N2B,Recreational and Vacation Camps (Except Campgrounds)
+ntee_code,,N30,Physical Fitness and Community Recreational Facilities
+ntee_code,,N31,Community Recreational Centers
+ntee_code,,N32,Parks and Playgrounds
+ntee_code,,N40,Sports Associations &Training Facilities
+ntee_code,,N50,Recreational l Clubs
+ntee_code,,N52,Fairs
+ntee_code,,N60,Amateur Sports
+ntee_code,,N61,"Fishing, Hunting"
+ntee_code,,N62,Basketball
+ntee_code,,N63,"Baseball, Softball"
+ntee_code,,N64,Soccer
+ntee_code,,N65,Football
+ntee_code,,N66,Racquet Sports
+ntee_code,,N67,Swimming & Other Water Recreation
+ntee_code,,N68,Winter Sports
+ntee_code,,N69,Equestrian
+ntee_code,,N6A,Golf
+ntee_code,,N70,Amateur Sports Competitions
+ntee_code,,N71,Olympics
+ntee_code,,N72,Special Olympics
+ntee_code,,N80,Professional Athletic Leagues
+ntee_code,,N99,Recreation& Sports N.E.C.
+ntee_code,,O01,Alliance/Advocacy
+ntee_code,,O02,Management & Technical Assistance
+ntee_code,,O03,"Professional Societies, Associations"
+ntee_code,,O05,Research Institutes and Public Policy Analysis
+ntee_code,,O11,Single Organization Support
+ntee_code,,O12,Fund Raising and Fund Distribution
+ntee_code,,O19,Support N.E.C.
+ntee_code,,O20,"Youth Centers, Clubs"
+ntee_code,,O21,Boys Clubs
+ntee_code,,O22,Girls Clubs
+ntee_code,,O23,Boys and Girls Clubs
+ntee_code,,O30,"Adult, Child Matching Programs"
+ntee_code,,O31,"Big Brothers, Big Sisters"
+ntee_code,,O40,Scouting
+ntee_code,,O41,Boy Scouts of America
+ntee_code,,O42,Girl Scouts of the U.S.A.
+ntee_code,,O43,Camp Fire
+ntee_code,,O50,Youth Development Programs
+ntee_code,,O51,Youth Community Service Clubs
+ntee_code,,O52,Youth Development - Agricultural
+ntee_code,,O53,Youth Development - Business
+ntee_code,,O54,Youth Development – Citizenship
+ntee_code,,O55,Youth Development – Religious Leadership
+ntee_code,,O99,Youth Development N.E.C.
+ntee_code,,P01,Alliance/Advocacy
+ntee_code,,P02,Management & Technical Assistance
+ntee_code,,P03,"Professional Societies, Associations"
+ntee_code,,P05,Research Institutes and Public Policy Analysis
+ntee_code,,P11,Single Organization Support
+ntee_code,,P12,Fund Raising and Fund Distribution
+ntee_code,,P19,Support N.E.C.
+ntee_code,,P20,Human Service Organizations
+ntee_code,,P21,American Red Cross
+ntee_code,,P22,Urban League
+ntee_code,,P24,Salvation Army
+ntee_code,,P26,Volunteers of America
+ntee_code,,P27,Young Men's or Women's Associations
+ntee_code,,P28,Neighborhood Centers
+ntee_code,,P29,Thrift Shops
+ntee_code,,P30,"Children's, Youth Services"
+ntee_code,,P31,Adoption
+ntee_code,,P32,Foster Care
+ntee_code,,P33,Child Day Care
+ntee_code,,P40,Family Services
+ntee_code,,P42,Single Parent Agencies
+ntee_code,,P43,Family Violence Shelters
+ntee_code,,P44,In-Home Assistance
+ntee_code,,P45,Family Services for Adolescent Parents
+ntee_code,,P46,Family Counseling
+ntee_code,,P47,Pregnancy Centers
+ntee_code,,P50,Personal Social Services
+ntee_code,,P51,Financial Counseling
+ntee_code,,P52,Transportation Assistance
+ntee_code,,P58,Gift Distribution
+ntee_code,,P60,Emergency Assistance
+ntee_code,,P61,Travelers' Aid
+ntee_code,,P62,Victims' Services
+ntee_code,,P70,Residential Care & Adult Day Programs
+ntee_code,,P71,Adult Day Care
+ntee_code,,P73,Group Homes
+ntee_code,,P74,Hospices
+ntee_code,,P75,Supportive Housing for Older Adults
+ntee_code,,P80,Centers to Support the Independence of Specific Populations
+ntee_code,,P81,Senior Centers
+ntee_code,,P82,Developmentally Disabled Centers
+ntee_code,,P84,"Ethnic, Immigrant Centers"
+ntee_code,,P85,Homeless Centers
+ntee_code,,P86,Blind/Visually Impaired Centers
+ntee_code,,P87,Deaf/Hearing Impaired Centers
+ntee_code,,P88,LGBT Centers
+ntee_code,,P99,Human Services N.E.C.
+ntee_code,,Q01,Alliance/Advocacy Organizations
+ntee_code,,Q02,Management & Technical Assistance
+ntee_code,,Q03,"Professional Societies, Associations"
+ntee_code,,Q05,Research Institutes and Public Policy Analysis
+ntee_code,,Q11,Single Organization Support
+ntee_code,,Q12,Fund Raising and Fund Distribution
+ntee_code,,Q19,Support N.E.C.
+ntee_code,,Q20,Promotion of International Understanding
+ntee_code,,Q21,International Cultural Exchange
+ntee_code,,Q22,International Academic Exchange
+ntee_code,,Q23,"International Exchange, N.E.C."
+ntee_code,,Q30,International Development
+ntee_code,,Q31,International Agricultural Development
+ntee_code,,Q32,International Economic Development
+ntee_code,,Q33,International Relief
+ntee_code,,Q34,International Educational Development
+ntee_code,,Q35,International Democracy & Civil Society Development
+ntee_code,,Q36,International Science & Technology Development
+ntee_code,,Q38,"International Environment, Population & Sustainability"
+ntee_code,,Q39,International Health Development
+ntee_code,,Q40,International Peace and Security
+ntee_code,,Q41,"Arms Control, Peace"
+ntee_code,,Q42,United Nations Association
+ntee_code,,Q43,National Security
+ntee_code,,Q50,"International Affairs, Foreign Policy, & Globalization"
+ntee_code,,Q51,International Economic & Trade Policy
+ntee_code,,Q70,International Human Rights
+ntee_code,,Q71,"International Migration, Refugee Issues"
+ntee_code,,Q99,"International, Foreign Affairs, and National Security N.E.C."
+ntee_code,,R01,Alliance/Advocacy
+ntee_code,,R02,Management & Technical Assistance
+ntee_code,,R03,"Professional Societies, Associations"
+ntee_code,,R05,Research Institutes and Public Policy Analysis
+ntee_code,,R11,Single Organization Support
+ntee_code,,R12,Fund Raising and Fund Distribution
+ntee_code,,R19,Support N.E.C.
+ntee_code,,R20,Civil Rights
+ntee_code,,R21,Immigrant’s Rights
+ntee_code,,R22,Minority Rights
+ntee_code,,R23,Disabled Persons' Rights
+ntee_code,,R24,Women's Rights
+ntee_code,,R25,Seniors' Rights
+ntee_code,,R26,"Lesbian, Gay Rights"
+ntee_code,,R27,Patient’s Rights
+ntee_code,,R28,Children’s Rights
+ntee_code,,R29,Employee & Workers Rights
+ntee_code,,R30,"Intergroup, Race Relations"
+ntee_code,,R40,"Voter Education, Registration"
+ntee_code,,R60,Civil Liberties
+ntee_code,,R61,Reproductive Rights
+ntee_code,,R62,Right to Life
+ntee_code,,R63,"Censorship, Freedom of Speech and Press"
+ntee_code,,R65,Freedom of Religion Issues
+ntee_code,,R67,"Right to Die, Euthanasia"
+ntee_code,,R99,"Civil Rights, Social Action, Advocacy N.E.C."
+ntee_code,,S01,Alliance/Advocacy
+ntee_code,,S02,Management & Technical Assistance
+ntee_code,,S03,"Professional Societies, Associations"
+ntee_code,,S05,Research Institutes and Public Policy Analysis
+ntee_code,,S11,Single Organization Support
+ntee_code,,S12,Fund Raising and Fund Distribution
+ntee_code,,S19,Support N.E.C.
+ntee_code,,S20,"Community, Neighborhood Development"
+ntee_code,,S21,Community Coalitions
+ntee_code,,S22,"Neighborhood, Block Associations"
+ntee_code,,S30,Economic Development
+ntee_code,,S31,"Urban, Community Economic Development"
+ntee_code,,S32,Rural Economic Development
+ntee_code,,S40,Business and Industry
+ntee_code,,S41,Chambers of Commerce & Business Leagues
+ntee_code,,S43,Small Business Development
+ntee_code,,S46,Boards of Trade
+ntee_code,,S47,Real Estate Associations
+ntee_code,,S50,Nonprofit Management
+ntee_code,,S80,Community Service Clubs
+ntee_code,,S81,Women's Service Clubs
+ntee_code,,S82,Men's Service Clubs
+ntee_code,,S99,"Community Improvement, Capacity Building N.E.C."
+ntee_code,,T01,Alliance/Advocacy
+ntee_code,,T02,Management & Technical Assistance
+ntee_code,,T03,"Professional Societies, Associations"
+ntee_code,,T05,Research Institutes and Public Policy Analysis
+ntee_code,,T11,Single Organization Support
+ntee_code,,T12,Fund Raising and Fund Distribution
+ntee_code,,T19,Support N.E.C.
+ntee_code,,T20,Private Grantmaking Foundations
+ntee_code,,T21,Corporate Foundations
+ntee_code,,T22,Private Independent Foundations
+ntee_code,,T23,Private Operating Foundations
+ntee_code,,T30,Public Foundations
+ntee_code,,T31,Community Foundations
+ntee_code,,T40,Voluntarism Promotion
+ntee_code,,T50,"Philanthropy, Charity, Voluntarism Promotion"
+ntee_code,,T70,Federated Giving Programs
+ntee_code,,T90,Named Trusts N.E.C.
+ntee_code,,T99,"Philanthropy, Voluntarism, and Grantmaking Foundations N.E.C."
+ntee_code,,U01,Alliance/Advocacy
+ntee_code,,U02,Management & Technical Assistance
+ntee_code,,U03,"Professional Societies, Associations"
+ntee_code,,U05,Research Institutes and Public Policy Analysis
+ntee_code,,U11,Single Organization Support
+ntee_code,,U12,Fund Raising and Fund Distribution
+ntee_code,,U19,Support N.E.C.
+ntee_code,,U20,General Science
+ntee_code,,U21,Marine Science and Oceanography
+ntee_code,,U30,"Physical & Earth Sciences,"
+ntee_code,,U31,Astronomy
+ntee_code,,U33,"Chemistry, Chemical Engineering"
+ntee_code,,U34,Mathematics
+ntee_code,,U36,Geology
+ntee_code,,U40,Engineering and Technology
+ntee_code,,U41,Computer Science
+ntee_code,,U42,Engineering
+ntee_code,,U50,Biological & Life Sciences
+ntee_code,,U99,Science and Technology N.E.C.
+ntee_code,,V01,Alliance/Advocacy
+ntee_code,,V02,Management & Technical Assistance
+ntee_code,,V03,"Professional Societies, Associations"
+ntee_code,,V05,Research Institutes and Public Policy Analysis
+ntee_code,,V11,Single Organization Support
+ntee_code,,V12,Fund Raising and Fund Distribution
+ntee_code,,V19,Support N.E.C.
+ntee_code,,V20,Social Science
+ntee_code,,V21,"Anthropology, Sociology"
+ntee_code,,V22,Economics
+ntee_code,,V23,Behavioral Science
+ntee_code,,V24,Political Science
+ntee_code,,V25,Population Studies
+ntee_code,,V26,"Law, Jurisprudence"
+ntee_code,,V30,Interdisciplinary Research
+ntee_code,,V31,Black Studies
+ntee_code,,V32,Women's Studies
+ntee_code,,V33,Ethnic Studies
+ntee_code,,V34,Urban Studies
+ntee_code,,V35,International Studies
+ntee_code,,V36,Gerontology
+ntee_code,,V37,Labor Studies
+ntee_code,,V99,Social Science N.E.C.
+ntee_code,,W01,Alliance/Advocacy
+ntee_code,,W02,Management & Technical Assistance
+ntee_code,,W03,"Professional Societies, Associations"
+ntee_code,,W05,Research Institutes and Public Policy Analysis
+ntee_code,,W11,Single Organization Support
+ntee_code,,W12,Fund Raising and Fund Distribution
+ntee_code,,W19,Support N.E.C.
+ntee_code,,W20,Government and Public Administration
+ntee_code,,W22,"Public Finance, Taxation, Monetary Policy"
+ntee_code,,W24,Citizen Participation
+ntee_code,,W30,"Military, Veterans' Organizations"
+ntee_code,,W40,Public Transportation Systems
+ntee_code,,W50,Telecommunications
+ntee_code,,W60,Financial Institutions
+ntee_code,,W61,Credit Unions
+ntee_code,,W70,Leadership Development
+ntee_code,,W80,Public Utilities
+ntee_code,,W90,Consumer Protection
+ntee_code,,W99,"Public, Society Benefit N.E.C."
+ntee_code,,X01,Alliance/Advocacy
+ntee_code,,X02,Management & Technical Assistance
+ntee_code,,X03,Professional Societies & Associations
+ntee_code,,X05,Research Institutes and Public Policy Analysis
+ntee_code,,X11,Single Organization Support
+ntee_code,,X12,Fund Raising and Fund Distribution
+ntee_code,,X19,Support N.E.C.
+ntee_code,,X20,Christianity
+ntee_code,,X21,Protestant
+ntee_code,,X22,Roman Catholic
+ntee_code,,X30,Judaism
+ntee_code,,X40,Islam
+ntee_code,,X50,Buddhism
+ntee_code,,X70,Hinduism
+ntee_code,,X80,"Religious Media, Communications"
+ntee_code,,X81,"Religious Film, Video"
+ntee_code,,X82,Religious Television
+ntee_code,,X83,"Religious Printing, Publishing"
+ntee_code,,X84,Religious Radio
+ntee_code,,X90,Interfaith Coalitions
+ntee_code,,X99,Religion Related N.E.C.
+ntee_code,,Y01,Alliance/Advocacy
+ntee_code,,Y02,Management & Technical Assistance
+ntee_code,,Y03,"Professional Societies, Associations"
+ntee_code,,Y05,Research Institutes and Public Policy Analysis
+ntee_code,,Y11,Single Organization Support
+ntee_code,,Y12,Fund Raising and Fund Distribution
+ntee_code,,Y19,Support N.E.C.
+ntee_code,,Y20,Insurance Providers
+ntee_code,,Y22,Local Benevolent Life Insurance Associations
+ntee_code,,Y23,Mutual Insurance Company & Associations
+ntee_code,,Y24,Supplemental Unemployment Compensation
+ntee_code,,Y25,State-Sponsored Worker's Compensation Reinsurance Organizations
+ntee_code,,Y30,Pension and Retirement Funds
+ntee_code,,Y33,Teachers Retirement Fund Association
+ntee_code,,Y34,Employee Funded Pension Trusts
+ntee_code,,Y35,Multi-Employer Pension Plans
+ntee_code,,Y40,Fraternal Societies
+ntee_code,,Y41,Fraternal Beneficiary Societies
+ntee_code,,Y42,Domestic Fraternal Societies
+ntee_code,,Y43,Voluntary Employees Beneficiary Associations (Non-Government)
+ntee_code,,Y44,Voluntary Employees Beneficiary Associations (Government)
+ntee_code,,Y50,Cemeteries
+ntee_code,,Y99,Mutual/Membership Benefit N.E.C.
+ntee_code,,Z99,Unknown
