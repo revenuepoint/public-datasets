@@ -5,6 +5,7 @@ from . import (
     hud_crosswalk,
     us_consumer_prices,
     us_counties,
+    us_demographics,
     us_exempt_organizations,
     us_federal_holidays,
     us_metro_areas,
@@ -27,5 +28,7 @@ ALL = [
     us_consumer_prices.YEARLY,
     us_federal_holidays.DATASET,
     us_provider_taxonomy.DATASET,
+    us_demographics.ZIP_AREAS,
+    us_demographics.COUNTIES,
 ]
 BY_NAME = {dataset.name: dataset for dataset in ALL}

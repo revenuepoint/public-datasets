@@ -19,6 +19,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+import urllib.error
 import zipfile
 from unittest import mock
 
@@ -32,6 +33,7 @@ from pipeline.datasets import (  # noqa: E402
     hud_crosswalk,
     us_consumer_prices,
     us_counties,
+    us_demographics,
     us_exempt_organizations,
     us_federal_holidays,
     us_provider_taxonomy,
@@ -336,6 +338,196 @@ class ConsumerPrices(unittest.TestCase):
 
         with self.assertRaises(RuntimeError):
             us_consumer_prices.build_monthly(refused)
+
+
+ACS = us_demographics.SUMMARY_FILE
+ACS_TABLES = ["b01003", "b11001", "b19013", "b19301", "b01002", "b25077", "b17001", "b15003"]
+# How many estimates each saved table holds: enough for the ones the build reads.
+ACS_WIDTH = {"B01003": 1, "B11001": 2, "B19013": 1, "B19301": 1, "B01002": 3, "B25077": 1, "B17001": 3, "B15003": 25}
+# GEO_ID -> {estimate: value}. An estimate left out is 7. The nation and a state are other geography types.
+ACS_ROWS = {
+    "0100000US": {},
+    "0400000US01": {},
+    "0500000US01001": {"B01003_E001": "59947", "B19013_E001": "72481", "B01002_E001": "39.0",
+                       "B15003_E022": "100", "B15003_E023": "20", "B15003_E024": "3", "B15003_E025": "1"},
+    "860Z200US00601": {"B01003_E001": "16669", "B19013_E001": "250001", "B25077_E001": "-666666666",
+                       "B01002_E001": "-999999999", "B17001_E001": "16634", "B17001_E002": "9964"},
+    "860Z200US00602": {"B01003_E001": "0", "B19013_E001": "-666666666", "B15003_E024": "-666666666"},
+    "795P200US0100100": {"B01003_E001": "123456"},
+}
+
+
+def acs_file(table: str, rows: dict = ACS_ROWS, header: list | None = None) -> str:
+    names = [f"{table}_{kind}{n:03d}" for n in range(1, ACS_WIDTH[table] + 1) for kind in "EM"]
+    header = header or ["GEO_ID", *names]
+    lines = ["|".join(header)]
+    for geo_id, values in rows.items():
+        lines.append("|".join([geo_id] + [values.get(name, "7" if "_E" in name else "-555555555") for name in names]))
+    return "\n".join(lines) + "\n"
+
+
+def acs_listing(year: str, tables=ACS_TABLES) -> str:
+    links = [f'<a href="acsdt5y{year}-{t}.dat">x</a> <a href="acsdt5y{year}-{t}a.dat">x</a>' for t in tables]
+    return '<a href="?C=N;O=D">Name</a> <a href="/programs-surveys/acs/">Parent</a> ' + " ".join(links)
+
+
+class FakeCensus:
+    """Lists the years 2022 to 2025: 2025 answers 401, 2024 lacks B15003 and 2023 has every table."""
+
+    def __init__(self, files=None, folders=None):
+        self.files = {f"acsdt5y2023-{t}.dat": acs_file(t.upper()) for t in ACS_TABLES}
+        self.files.update(files or {})
+        self.folders = {"2025": 401, "2024": acs_listing("2024", ACS_TABLES[:-1]), "2023": acs_listing("2023"), "2022": 404}
+        self.folders.update(folders or {})
+        self.calls: list[str] = []
+
+    def __call__(self, url, headers=None, data=None, info=None, method=None):
+        self.calls.append(url)
+        if url == ACS:
+            return b" ".join(f'<a href="{year}/">{year}/</a>'.encode() for year in ("2022", "2023", "2024", "2025"))
+        for year, answer in self.folders.items():
+            if url == us_demographics.folder(year):
+                if isinstance(answer, int):
+                    # The pipeline's fetch raises a RuntimeError whose cause is the HTTPError.
+                    error = urllib.error.HTTPError(url, answer, "Unauthorized", {}, None)
+                    raise RuntimeError(f"could not download {url}: {error}") from error
+                return answer.encode()
+        name = url.rsplit("/", 1)[-1]
+        if url == us_demographics.folder("2023") + name and name in self.files:
+            return self.files[name].encode()
+        raise AssertionError(f"unexpected download: {url}")
+
+
+class Demographics(unittest.TestCase):
+    def setUp(self):
+        self.fake = FakeCensus()
+        self.zips = us_demographics.build_zip_areas(self.fake)
+        self.counties = us_demographics.build_counties(self.fake)
+        self.zip_rows = {r["zcta"]: r for r in self.zips.rows}
+
+    def test_picks_the_newest_released_year_with_every_table(self):
+        self.assertEqual(self.zips.edition, "2019-2023")
+        self.assertEqual(self.counties.edition, "2019-2023")
+        self.assertEqual(
+            self.zips.source_files, [us_demographics.folder("2023") + f"acsdt5y2023-{t}.dat" for t in ACS_TABLES]
+        )
+
+    def test_the_two_datasets_share_one_download_of_each_table(self):
+        downloads = [url for url in self.fake.calls if url.endswith(".dat")]
+        self.assertEqual(len(downloads), len(ACS_TABLES))
+        self.assertEqual(len(set(downloads)), len(ACS_TABLES))
+
+    def test_both_geography_types_come_from_one_file_and_others_are_ignored(self):
+        self.assertEqual([r["zcta"] for r in self.zips.rows], ["00601", "00602"])
+        self.assertEqual([r["county_fips"] for r in self.counties.rows], ["01001"])
+        self.assertNotIn("123456", {r["population"] for r in self.zips.rows + self.counties.rows})
+
+    def test_estimates_are_kept_as_published(self):
+        county = self.counties.rows[0]
+        self.assertEqual(list(county), [c.name for c in us_demographics.COUNTIES.columns])
+        self.assertEqual(
+            (county["population"], county["median_household_income"], county["median_age"], county["households"]),
+            ("59947", "72481", "39.0", "7"),
+        )
+        self.assertEqual(self.zip_rows["00601"]["median_household_income"], "250001", "a capped median stays")
+        self.assertEqual(self.zip_rows["00602"]["population"], "0")
+
+    def test_a_no_estimate_code_becomes_empty(self):
+        self.assertEqual(self.zip_rows["00601"]["median_home_value"], "")
+        self.assertEqual(self.zip_rows["00601"]["median_age"], "")
+        self.assertEqual(self.zip_rows["00602"]["median_household_income"], "")
+        self.assertEqual(us_demographics.estimate("-888888888", "B19013_E001"), "", "not applicable")
+
+    def test_bachelors_or_higher_adds_four_degrees_and_is_empty_when_one_is(self):
+        self.assertEqual(self.counties.rows[0]["adults_with_bachelors_or_higher"], "124")
+        self.assertEqual(self.zip_rows["00601"]["adults_with_bachelors_or_higher"], "28")
+        self.assertEqual(self.zip_rows["00602"]["adults_with_bachelors_or_higher"], "")
+        self.assertEqual(us_demographics.total(["1", "", "2"]), "")
+
+    def test_poverty_columns(self):
+        row = self.zip_rows["00601"]
+        self.assertEqual((row["poverty_status_population"], row["population_below_poverty"]), ("16634", "9964"))
+
+    def many_zip_areas(self, table: str, drop: str) -> FakeCensus:
+        """Every table holds 00601, 00602 and 50 more ZIP areas, and table lacks the GEO_ID drop."""
+        rows = {**ACS_ROWS, **{f"860Z200US{n:05d}": {} for n in range(1000, 1050)}}
+        files = {f"acsdt5y2023-{t}.dat": acs_file(t.upper(), rows) for t in ACS_TABLES}
+        files[f"acsdt5y2023-{table.lower()}.dat"] = acs_file(table, {k: v for k, v in rows.items() if k != drop})
+        return FakeCensus(files)
+
+    def test_per_capita_income_may_lack_a_few_zip_areas(self):
+        fake = self.many_zip_areas("B19301", "860Z200US00602")
+        row = {r["zcta"]: r for r in us_demographics.build_zip_areas(fake).rows}["00602"]
+        self.assertEqual((row["per_capita_income"], row["households"]), ("", "7"))
+
+    def test_per_capita_income_fails_when_it_lacks_more_than_2_percent_of_zip_areas(self):
+        rows = {geo_id: values for geo_id, values in ACS_ROWS.items() if geo_id != "860Z200US00602"}
+        fake = FakeCensus({"acsdt5y2023-b19301.dat": acs_file("B19301", rows)})
+        with self.assertRaisesRegex(RuntimeError, r"B19301 lacks 1 of the 2 zcta codes in B01003, such as \['00602'\]"):
+            us_demographics.build_zip_areas(fake)
+
+    def test_another_table_that_drops_a_geography_fails(self):
+        for table, drop, key in (("B19013", "860Z200US01000", "zcta"), ("B19301", "0500000US01001", "county_fips")):
+            with self.subTest(table=table, key=key):
+                fake = self.many_zip_areas(table, drop)
+                with self.assertRaisesRegex(RuntimeError, rf"{table} lacks 1 of the \d+ {key} codes in B01003"):
+                    us_demographics.build_counties(fake)
+
+    def test_passes_the_checks(self):
+        others = {"us-zip-areas": [{"zcta": "00601"}, {"zcta": "00602"}], "us-counties": [{"county_fips": "01001"}]}
+        for dataset, result in ((us_demographics.ZIP_AREAS, self.zips), (us_demographics.COUNTIES, self.counties)):
+            with self.subTest(dataset=dataset.name):
+                self.assertEqual(checks.validate(dataclasses.replace(dataset, min_rows=1), result.rows, others), [])
+
+    def test_the_patterns_catch_a_lost_zero_and_a_shifted_column(self):
+        dataset = dataclasses.replace(us_demographics.ZIP_AREAS, min_rows=1)
+        others = {"us-zip-areas": [{"zcta": "00601"}, {"zcta": "601"}]}
+        good = self.zip_rows["00601"]
+        for change, column in (
+            ({"zcta": "601"}, "zcta"),
+            ({"population": "39.0"}, "population"),
+            ({"median_age": "16669"}, "median_age"),
+            ({"median_household_income": "-666666666"}, "median_household_income"),
+            ({"households": ""}, "households"),
+        ):
+            with self.subTest(column=column):
+                problems = checks.validate(dataset, [{**good, **change}], others)
+                self.assertTrue(any(p.startswith(f"{column}: 1 bad values") for p in problems), problems)
+
+    def test_a_wrong_header_fails_clearly(self):
+        header = ["GEO_ID", "B19013_E002", "B19013_M002"]
+        fake = FakeCensus({"acsdt5y2023-b19013.dat": acs_file("B19013", header=header)})
+        with self.assertRaisesRegex(RuntimeError, r"acsdt5y2023-b19013\.dat: the header is .*B19013_E002.*expects GEO_ID first and \['B19013_E001'\]"):
+            us_demographics.build_zip_areas(fake)
+
+    def test_a_short_line_fails_clearly(self):
+        fake = FakeCensus({"acsdt5y2023-b01003.dat": acs_file("B01003") + "860Z200US00603|5\n"})
+        with self.assertRaisesRegex(RuntimeError, r"b01003\.dat line 8: 2 values, expected 3"):
+            us_demographics.build_counties(fake)
+
+    def test_an_unknown_negative_value_fails_clearly(self):
+        rows = {**ACS_ROWS, "860Z200US00601": {"B19013_E001": "-222222222"}}
+        fake = FakeCensus({"acsdt5y2023-b19013.dat": acs_file("B19013", rows)})
+        with self.assertRaisesRegex(RuntimeError, r"B19013_E001: '-222222222' is neither a number nor a code"):
+            us_demographics.build_zip_areas(fake)
+
+    def test_a_geography_absent_from_the_population_table_fails(self):
+        rows = {**ACS_ROWS, "0500000US01003": {}}
+        fake = FakeCensus({"acsdt5y2023-b11001.dat": acs_file("B11001", rows)})
+        with self.assertRaisesRegex(RuntimeError, r"B11001 has 1 county_fips codes that B01003 lacks, such as \['01003'\]"):
+            us_demographics.build_counties(fake)
+
+    def test_no_released_year_fails_clearly(self):
+        fake = FakeCensus(folders={"2023": 403})
+        with self.assertRaisesRegex(
+            RuntimeError, r"no year .* five-year folder .*: 2025 answers 401; 2024 lacks B15003; 2023 answers 403; 2022 answers 404"
+        ):
+            us_demographics.build_zip_areas(fake)
+
+    def test_a_server_error_is_not_taken_for_an_unreleased_year(self):
+        fake = FakeCensus(folders={"2025": 500})
+        with self.assertRaisesRegex(RuntimeError, r"could not download .*2025.*HTTP Error 500"):
+            us_demographics.build_zip_areas(fake)
 
 
 class Holidays(unittest.TestCase):
