@@ -19,6 +19,7 @@ calendars from US government sources, cleaned into plain CSV files and rebuilt f
 | [US consumer prices by month](datasets/us-consumer-prices-monthly/) | 1,365 | 2026-10 | US Bureau of Labor Statistics | Monthly, around the middle of the month | 2026-11-29 |
 | [US consumer prices by year](datasets/us-consumer-prices-yearly/) | 113 | 2025 | US Bureau of Labor Statistics | Yearly, in January | 2026-11-29 |
 | [US federal holidays](datasets/us-federal-holidays/) | 309 | 2000 to 2029 | US Code, title 5, section 6103 | Set by law. One more year is added each January | 2026-11-29 |
+| [US health care provider taxonomy codes](datasets/us-provider-taxonomy/) | 883 | 26.1 | National Uniform Claim Committee | Twice a year, effective January 1 and July 1 | 2026-11-29 |
 <!-- catalog:end -->
 
 Each dataset's page lists its columns, its source and the exact files it was built from.
@@ -150,5 +151,7 @@ again without a person in the loop.
 
 The code is released under the [MIT License](LICENSE).
 
-The data comes from US government sources and is in the public domain. Each dataset's page names its source.
+The data from US government sources is in the public domain. The American Medical Association holds the
+copyright to the [US health care provider taxonomy codes](datasets/us-provider-taxonomy/), and that dataset's
+page states the terms of use. Each dataset's page names its source.
 RevenuePoint publishes these files as they are, with no warranty that they suit a particular use.

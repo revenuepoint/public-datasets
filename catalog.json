@@ -71,6 +71,17 @@
       "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_cbsa_national.zip"
     ]
   },
+  "us-provider-taxonomy": {
+    "bytes": 528357,
+    "changed": "2026-11-29",
+    "checked": "2026-11-29",
+    "edition": "26.1",
+    "rows": 883,
+    "sha256": "149c62523cd47b76b1770624c5ed8707643fe2e123aea17ef7a5488216208f52",
+    "source_files": [
+      "https://www.nucc.org/images/stories/CSV/nucc_taxonomy_261.csv"
+    ]
+  },
   "us-rural-urban-codes": {
     "bytes": 333893,
     "changed": "2026-11-29",

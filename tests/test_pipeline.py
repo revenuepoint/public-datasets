@@ -34,6 +34,7 @@ from pipeline.datasets import (  # noqa: E402
     us_counties,
     us_exempt_organizations,
     us_federal_holidays,
+    us_provider_taxonomy,
     us_rural_urban_codes,
 )
 
@@ -215,6 +216,99 @@ class RuralUrbanCodes(unittest.TestCase):
         unmarked = RUCC.replace("02013,AK,Aleutians East Borough,RUCC_2023,9\n", "")
         with self.assertRaisesRegex(RuntimeError, r"county 02013 has no RUCC_2023 and is not marked Not Applicable"):
             us_rural_urban_codes.build(self.fetcher(unmarked))
+
+
+# Neither the first nor the last link is the newest, and as text "91" sorts after "261".
+TAXONOMY_PAGE = (
+    '<a href="/images/stories/CSV/nucc_taxonomy_251.csv">Version 25.1</a> '
+    '<a href="/images/stories/CSV/nucc_taxonomy_261.csv">Version 26.1</a> '
+    '<a href="/images/stories/pdf/taxonomy_261_changes.pdf">changes</a> '
+    '<a href="/images/stories/CSV/nucc_taxonomy_91.csv">Version 9.1</a>'
+)
+
+TAXONOMY = (
+    "Code,Grouping,Classification,Specialization,Definition,Notes,Display Name,Section\r\n"
+    "207RC0000X,Allopathic & Osteopathic Physicians,Internal Medicine,Cardiovascular Disease,"
+    '"An internist who specializes in diseases of the heart\r\nand blood vessels.",'
+    '"Source: American Osteopathic Board of Internal Medicine, 2008<br/>Additional Resources: ABIM.  ",'
+    "Cardiovascular Disease Physician,Individual\r\n"
+    "207R00000X,Allopathic & Osteopathic Physicians,Internal Medicine,,A physician who provides long-term care.,,"
+    "Internal Medicine Physician,Individual\r\n"
+    "282N00000X,Hospitals,General Acute Care Hospital,,A hospital.,,General Acute Care Hospital,Non-Individual\r\n"
+    "207LP4000X,Allopathic & Osteopathic Physicians,Anesthesiology,Pain Medicine,"
+    "Care of patients with acute and chronic pain.,Source: Société française.,Pain Medicine Physician,Individual\r\n"
+)
+
+
+class ProviderTaxonomy(unittest.TestCase):
+    CSV_URL = "https://www.nucc.org/images/stories/CSV/nucc_taxonomy_261.csv"
+
+    def fetcher(self, raw, page=TAXONOMY_PAGE):
+        def fetch(url, headers=None, data=None):
+            if url == us_provider_taxonomy.PAGE:
+                return page.encode()
+            if url == self.CSV_URL:
+                return raw
+            raise AssertionError(f"unexpected download: {url}")
+
+        return fetch
+
+    def setUp(self):
+        self.result = us_provider_taxonomy.build(self.fetcher(TAXONOMY.encode("utf-8")))
+        self.rows = {r["code"]: r for r in self.result.rows}
+
+    def test_picks_the_highest_version_number(self):
+        self.assertEqual(self.result.edition, "26.1")
+        self.assertEqual(self.result.source_files, [self.CSV_URL])
+
+    def test_the_edition_puts_back_the_dot(self):
+        self.assertEqual(us_provider_taxonomy.edition("261"), "26.1")
+        self.assertEqual(us_provider_taxonomy.edition("91"), "9.1")
+        self.assertEqual(us_provider_taxonomy.edition("100"), "10.0")
+
+    def test_every_source_column_is_kept_in_code_order(self):
+        self.assertEqual(list(self.rows), ["207LP4000X", "207R00000X", "207RC0000X", "282N00000X"])
+        self.assertEqual(
+            self.rows["282N00000X"],
+            {
+                "code": "282N00000X",
+                "grouping": "Hospitals",
+                "classification": "General Acute Care Hospital",
+                "specialization": "",
+                "definition": "A hospital.",
+                "notes": "",
+                "display_name": "General Acute Care Hospital",
+                "section": "Non-Individual",
+            },
+        )
+
+    def test_a_line_break_becomes_one_space_and_values_are_stripped(self):
+        row = self.rows["207RC0000X"]
+        self.assertEqual(row["definition"], "An internist who specializes in diseases of the heart and blood vessels.")
+        self.assertEqual(
+            row["notes"], "Source: American Osteopathic Board of Internal Medicine, 2008<br/>Additional Resources: ABIM."
+        )
+
+    def test_reads_non_ascii_text_as_utf_8(self):
+        self.assertEqual(self.rows["207LP4000X"]["notes"], "Source: Société française.")
+
+    def test_a_byte_order_mark_is_dropped(self):
+        result = us_provider_taxonomy.build(self.fetcher(b"\xef\xbb\xbf" + TAXONOMY.encode("utf-8")))
+        self.assertEqual(result.rows, self.result.rows)
+
+    def test_passes_the_checks(self):
+        dataset = dataclasses.replace(us_provider_taxonomy.DATASET, min_rows=1)
+        self.assertEqual(checks.validate(dataset, self.result.rows, {}), [])
+
+    def test_a_wrong_header_fails_clearly(self):
+        renamed = TAXONOMY.replace("Display Name", "Display_Name", 1)
+        with self.assertRaisesRegex(RuntimeError, r"nucc_taxonomy_261\.csv: the columns are .*Display_Name.*expects the 8 columns"):
+            us_provider_taxonomy.build(self.fetcher(renamed.encode("utf-8")))
+
+    def test_a_page_with_no_link_fails_clearly(self):
+        page = '<a href="/images/stories/pdf/taxonomy_261_changes.pdf">changes</a>'
+        with self.assertRaisesRegex(RuntimeError, r"no nucc_taxonomy_<version>\.csv link"):
+            us_provider_taxonomy.build(self.fetcher(TAXONOMY.encode("utf-8"), page))
 
 
 class ConsumerPrices(unittest.TestCase):

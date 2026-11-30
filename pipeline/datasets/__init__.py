@@ -8,6 +8,7 @@ from . import (
     us_exempt_organizations,
     us_federal_holidays,
     us_metro_areas,
+    us_provider_taxonomy,
     us_rural_urban_codes,
     us_states,
     us_zip_areas,
@@ -25,5 +26,6 @@ ALL = [
     us_consumer_prices.MONTHLY,
     us_consumer_prices.YEARLY,
     us_federal_holidays.DATASET,
+    us_provider_taxonomy.DATASET,
 ]
 BY_NAME = {dataset.name: dataset for dataset in ALL}
