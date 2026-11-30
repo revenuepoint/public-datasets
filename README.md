@@ -1,8 +1,8 @@
 # public-datasets
 
-Public reference data that RevenuePoint uses in data engineering and analytics work: geography, prices and
-calendars from US government sources, and health care provider codes from the National Uniform Claim
-Committee, cleaned into plain CSV files and rebuilt from the source each month.
+Public reference data that RevenuePoint uses in data engineering and analytics work: geography, population and
+income, prices and calendars from US government sources, and health care provider codes from the National
+Uniform Claim Committee, cleaned into plain CSV files and rebuilt from the source each month.
 
 ## Datasets
 
@@ -21,6 +21,8 @@ Committee, cleaned into plain CSV files and rebuilt from the source each month.
 | [US consumer prices by year](datasets/us-consumer-prices-yearly/) | 113 | 2025 | US Bureau of Labor Statistics | Yearly, in January | 2026-11-29 |
 | [US federal holidays](datasets/us-federal-holidays/) | 309 | 2000 to 2029 | US Code, title 5, section 6103 | Set by law. One more year is added each January | 2026-11-29 |
 | [US health care provider taxonomy codes](datasets/us-provider-taxonomy/) | 883 | 26.1 | National Uniform Claim Committee | Twice a year, effective January 1 and July 1 | 2026-11-29 |
+| [US ZIP code area population and income](datasets/us-zip-area-demographics/) | 33,772 | 2020-2024 | US Census Bureau | Yearly, usually in December | 2026-11-29 |
+| [US county population and income](datasets/us-county-demographics/) | 3,222 | 2020-2024 | US Census Bureau | Yearly, usually in December | 2026-11-29 |
 <!-- catalog:end -->
 
 Each dataset's page lists its columns, its source and the exact files it was built from.
@@ -106,7 +108,7 @@ out. It rebuilds every dataset from its source and checks the result:
 
 - every key is unique and every code has its full length
 - the row count is inside the dataset's expected range and within 10% of the published edition
-- every county, state and metro area code exists in the dataset it refers to
+- every county, state, metro area and ZIP code area code exists in the dataset it refers to
 
 A dataset that changed and passed goes into a pull request that lists the rows added, removed and changed.
 For a large dataset the pull request carries its new checksum, row count and page and gives the edition and
