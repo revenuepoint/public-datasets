@@ -22,6 +22,7 @@ import unittest
 import urllib.error
 import zipfile
 from unittest import mock
+from xml.sax.saxutils import escape
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
@@ -34,6 +35,7 @@ from pipeline.datasets import (  # noqa: E402
     us_consumer_prices,
     us_counties,
     us_demographics,
+    us_county_to_metro,
     us_exempt_organizations,
     us_federal_holidays,
     us_provider_taxonomy,
@@ -218,6 +220,239 @@ class RuralUrbanCodes(unittest.TestCase):
         unmarked = RUCC.replace("02013,AK,Aleutians East Borough,RUCC_2023,9\n", "")
         with self.assertRaisesRegex(RuntimeError, r"county 02013 has no RUCC_2023 and is not marked Not Applicable"):
             us_rural_urban_codes.build(self.fetcher(unmarked))
+
+
+XLSX_MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+
+
+def xlsx(rows) -> bytes:
+    """Writes a small .xlsx workbook the way Excel does.
+
+    A plain string becomes a shared string, ("inline", text) an inline string,
+    ("runs", [part, ...]) a shared string in formatted runs, ("number", text) a
+    value cell, ("shared", index) a cell pointing at shared string number index,
+    "" a styled cell with no value, and None no cell at all. A row
+    that is None is left out of the sheet, as Excel leaves out an empty row.
+    """
+    strings, lines = [], []
+    for number, values in enumerate(rows, start=1):
+        if values is None:
+            continue
+        cells = []
+        for column, value in enumerate(values):
+            ref = f"{chr(ord('A') + column)}{number}"
+            if value is None:
+                continue
+            if value == "":
+                cells.append(f'<c r="{ref}" s="6"/>')
+            elif isinstance(value, str):
+                strings.append(f"<si><t>{escape(value)}</t></si>")
+                cells.append(f'<c r="{ref}" s="6" t="s"><v>{len(strings) - 1}</v></c>')
+            elif value[0] == "runs":
+                runs = "".join(f"<r><rPr><b/></rPr><t xml:space=\"preserve\">{escape(part)}</t></r>" for part in value[1])
+                strings.append(f'<si>{runs}<rPh sb="0" eb="1"><t>x</t></rPh></si>')
+                cells.append(f'<c r="{ref}" t="s"><v>{len(strings) - 1}</v></c>')
+            elif value[0] == "inline":
+                cells.append(f'<c r="{ref}" t="inlineStr"><is><t>{escape(value[1])}</t></is></c>')
+            elif value[0] == "shared":
+                cells.append(f'<c r="{ref}" t="s"><v>{value[1]}</v></c>')
+            else:
+                cells.append(f'<c r="{ref}"><v>{value[1]}</v></c>')
+        lines.append(f'<row r="{number}" spans="1:12">{"".join(cells)}</row>')
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as bundle:
+        bundle.writestr("xl/sharedStrings.xml", f'<?xml version="1.0"?><sst xmlns="{XLSX_MAIN}">{"".join(strings)}</sst>')
+        bundle.writestr(
+            "xl/worksheets/sheet1.xml",
+            f'<?xml version="1.0"?><worksheet xmlns="{XLSX_MAIN}"><sheetData>{"".join(lines)}</sheetData></worksheet>',
+        )
+    return out.getvalue()
+
+
+DELINEATION_TITLE = (
+    "List 1. CORE BASED STATISTICAL AREAS (CBSAs), METROPOLITAN DIVISIONS, AND COMBINED STATISTICAL AREAS (CSAs), JULY 2023"
+)
+DELINEATION_ROWS = [
+    ["Table with row headers in column A and column headers in row 3"] + [""] * 11,
+    [DELINEATION_TITLE] + [""] * 11,
+    list(us_county_to_metro.HEADER),
+    ["10100", "", "", "Aberdeen, SD", "Micropolitan Statistical Area", "", "", "Edmunds County", "South Dakota",
+     "46", "045", "Outlying"],
+    [("runs", ["144", "60"]), ("inline", "14454"), "148", ("runs", ["Boston-Cambridge-", "Newton, MA-NH"]),
+     "Metropolitan Statistical Area", "Boston, MA", "Boston-Worcester-Providence, MA-RI-NH", "Suffolk County",
+     "Massachusetts", ("inline", "25"), ("inline", "025"), "Central"],
+    ["33860", None, "388", "Montgomery, AL", "Metropolitan Statistical Area", None, "Montgomery-Selma, AL",
+     "Autauga County", "Alabama", "01", ("inline", "001"), "Central"],
+    ["10100", "", "", "Aberdeen, SD", "Micropolitan Statistical Area", "", "", "Brown County", "South Dakota",
+     "46", "013", "Central"],
+    [""] * 12,
+    ["Note: The Office of Management and Budget's (OMB's) 2020 Standards are at <https://example.gov>."] + [""] * 11,
+    ["Source: File prepared by U.S. Census Bureau, Population Division, based on OMB, July 2023 delineations."],
+]
+
+METRO_FILES = us_county_to_metro.FILES
+DELINEATION_URL = f"{METRO_FILES}2023/delineation-files/list1_2023.xlsx"
+METRO_PAGES = {
+    METRO_FILES: '<a href="?C=N;O=D">Name</a> <a href="2018/">2018/</a> <a href="2020/">2020/</a> '
+    '<a href="2023/">2023/</a> <a href="2026/">2026/</a> <a href="time-series/">time-series/</a>',
+    # A newer year with no delineation-files folder yet, only historical ones.
+    f"{METRO_FILES}2026/": '<a href="historical-delineation-files/">historical-delineation-files/</a>',
+    f"{METRO_FILES}2023/": '<a href="delineation-files/">delineation-files/</a>',
+    f"{METRO_FILES}2023/delineation-files/": '<a href="list1_2023.xlsx">list1_2023.xlsx</a> '
+    '<a href="list2_2023.xlsx">list2_2023.xlsx</a>',
+}
+
+
+class CountyToMetro(unittest.TestCase):
+    def fetcher(self, rows=DELINEATION_ROWS, pages=METRO_PAGES):
+        def fetch(url, headers=None, data=None):
+            if url in pages:
+                return pages[url].encode()
+            if url == DELINEATION_URL:
+                return xlsx(rows)
+            raise AssertionError(f"unexpected download: {url}")
+
+        return fetch
+
+    def setUp(self):
+        self.result = us_county_to_metro.build(self.fetcher())
+        self.rows = {r["county_fips"]: r for r in self.result.rows}
+
+    def test_picks_the_newest_year_that_lists_the_xlsx_file(self):
+        self.assertEqual(self.result.source_files, [DELINEATION_URL])
+        older = {
+            METRO_FILES: '<a href="2018/">2018/</a> <a href="2020/">2020/</a>',
+            f"{METRO_FILES}2020/": '<a href="delineation-files/">x</a>',
+            f"{METRO_FILES}2020/delineation-files/": '<a href="list1_2020.xls">x</a>',
+            f"{METRO_FILES}2018/": '<a href="delineation-files/">x</a>',
+            f"{METRO_FILES}2018/delineation-files/": '<a href="list1_Sep_2018.xls">x</a>',
+        }
+        with self.assertRaisesRegex(RuntimeError, r"no delineation-files folder .* lists a list1_<year>\.xlsx file"):
+            us_county_to_metro.build(self.fetcher(pages=older))
+
+    def test_reads_the_month_from_the_title_row(self):
+        self.assertEqual(self.result.edition, "2023-07")
+        self.assertEqual(us_county_to_metro.edition("LIST 1. CBSAs, MARCH 2020"), "2020-03")
+
+    def test_skips_the_title_header_and_note_rows(self):
+        self.assertEqual(list(self.rows), ["01001", "25025", "46013", "46045"])
+
+    def test_reads_shared_inline_and_formatted_strings(self):
+        self.assertEqual(
+            self.rows["25025"],
+            {
+                "county_fips": "25025",
+                "cbsa_code": "14460",
+                "cbsa_type": "Metropolitan",
+                "metro_division_code": "14454",
+                "metro_division_title": "Boston, MA",
+                "csa_code": "148",
+                "csa_title": "Boston-Worcester-Providence, MA-RI-NH",
+                "county_role": "Central",
+            },
+        )
+        self.assertEqual(
+            self.rows["46045"],
+            {
+                "county_fips": "46045", "cbsa_code": "10100", "cbsa_type": "Micropolitan", "metro_division_code": "",
+                "metro_division_title": "", "csa_code": "", "csa_title": "", "county_role": "Outlying",
+            },
+        )
+
+    def test_the_county_code_keeps_its_leading_zeros(self):
+        row = self.rows["01001"]
+        self.assertEqual((row["county_fips"], row["metro_division_code"], row["csa_code"]), ("01001", "", "388"))
+
+    def test_passes_the_checks(self):
+        dataset = dataclasses.replace(us_county_to_metro.DATASET, min_rows=1)
+        others = {
+            "us-counties": [{"county_fips": f} for f in ("01001", "25025", "46013", "46045")],
+            "us-metro-areas": [{"cbsa_code": c} for c in ("10100", "14460", "33860")],
+        }
+        self.assertEqual(checks.validate(dataset, self.result.rows, others), [])
+
+    def test_the_patterns_catch_a_lost_zero_and_a_shifted_column(self):
+        dataset = dataclasses.replace(us_county_to_metro.DATASET, min_rows=1, references={})
+        good = self.rows["25025"]
+        for change, column in (
+            ({"county_fips": "1001"}, "county_fips"),
+            ({"csa_code": "48"}, "csa_code"),
+            ({"metro_division_title": "Suffolk County"}, "metro_division_title"),
+            ({"csa_title": "Massachusetts"}, "csa_title"),
+            ({"cbsa_type": "Metropolitan Statistical Area"}, "cbsa_type"),
+        ):
+            with self.subTest(column=column):
+                problems = checks.validate(dataset, [{**good, **change}], {})
+                self.assertTrue(any(p.startswith(f"{column}: 1 bad values") for p in problems), problems)
+
+    def test_a_wrong_header_fails_clearly(self):
+        rows = [list(row) for row in DELINEATION_ROWS]
+        rows[2][9] = "State FIPS Code"
+        with self.assertRaisesRegex(RuntimeError, r"row 3 is .*State FIPS Code.*expects the header"):
+            us_county_to_metro.build(self.fetcher(rows))
+
+    def test_a_title_without_a_date_fails_clearly(self):
+        rows = [list(row) for row in DELINEATION_ROWS]
+        rows[1][0] = "List 1. CORE BASED STATISTICAL AREAS (CBSAs)"
+        with self.assertRaisesRegex(RuntimeError, r"title row .* does not end with a month and year"):
+            us_county_to_metro.build(self.fetcher(rows))
+
+    def test_a_county_row_after_the_notes_fails_clearly(self):
+        rows = DELINEATION_ROWS + [DELINEATION_ROWS[3]]
+        with self.assertRaisesRegex(RuntimeError, r"row 11 follows the blank row or notes"):
+            us_county_to_metro.build(self.fetcher(rows))
+
+    def test_a_county_code_stored_as_a_number_fails_clearly(self):
+        rows = [list(row) for row in DELINEATION_ROWS]
+        rows[5][10] = ("number", "1")
+        with self.assertRaisesRegex(RuntimeError, r"row 6: state code '01' and county code '1'"):
+            us_county_to_metro.build(self.fetcher(rows))
+
+    def test_a_row_the_sheet_leaves_out_keeps_the_rows_after_it_in_place(self):
+        rows = [None] + DELINEATION_ROWS[1:]
+        self.assertEqual(us_county_to_metro.build(self.fetcher(rows)).rows, self.result.rows)
+
+    def test_spaces_around_a_value_are_stripped(self):
+        rows = [list(row) for row in DELINEATION_ROWS]
+        rows[3][11] = " Outlying "
+        rows[3][3] = ("inline", "Aberdeen, SD ")
+        self.assertEqual(us_county_to_metro.build(self.fetcher(rows)).rows, self.result.rows)
+
+    def test_an_unknown_area_type_fails_clearly(self):
+        rows = [list(row) for row in DELINEATION_ROWS]
+        rows[3][4] = "Metropolitan Area"
+        with self.assertRaisesRegex(RuntimeError, r"row 4: unexpected area type 'Metropolitan Area'"):
+            us_county_to_metro.build(self.fetcher(rows))
+
+    def test_a_code_without_its_title_fails_clearly(self):
+        for column, message in ((5, r"Metropolitan Division Code '14454' and"), (6, r"CSA Code '148' and")):
+            with self.subTest(column=column):
+                rows = [list(row) for row in DELINEATION_ROWS]
+                rows[4][column] = ""
+                with self.assertRaisesRegex(RuntimeError, rf"row 5: {message} .* both be set or both empty"):
+                    us_county_to_metro.build(self.fetcher(rows))
+
+    def test_a_shared_string_that_is_not_in_the_list_fails_clearly(self):
+        rows = [list(row) for row in DELINEATION_ROWS]
+        rows[3][0] = ("shared", "999")
+        with self.assertRaisesRegex(RuntimeError, r"cell A4: shared string '999' is not among the \d+ in"):
+            us_county_to_metro.build(self.fetcher(rows))
+
+    def test_a_damaged_sheet_fails_clearly(self):
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w") as bundle:
+            bundle.writestr("xl/worksheets/sheet1.xml", f'<worksheet xmlns="{XLSX_MAIN}"><sheetData>')
+        with self.assertRaisesRegex(RuntimeError, r"xl/worksheets/sheet1\.xml is not well-formed XML"):
+            us_county_to_metro.read_sheet(out.getvalue())
+
+    def test_a_newer_year_with_a_renamed_file_fails_clearly(self):
+        pages = {
+            **METRO_PAGES,
+            f"{METRO_FILES}2026/": '<a href="delineation-files/">delineation-files/</a>',
+            f"{METRO_FILES}2026/delineation-files/": '<a href="list1_Jul_2026.xlsx">list1_Jul_2026.xlsx</a>',
+        }
+        with self.assertRaisesRegex(RuntimeError, r"2026/delineation-files/ lists \['list1_Jul_2026\.xlsx'\]"):
+            us_county_to_metro.build(self.fetcher(pages=pages))
 
 
 # Neither the first nor the last link is the newest, and as text "91" sorts after "261".
