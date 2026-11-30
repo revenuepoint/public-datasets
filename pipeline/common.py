@@ -9,26 +9,40 @@ import time
 import urllib.request
 import zipfile
 from dataclasses import dataclass, field
-from typing import Callable
+from typing import Callable, Iterator
 
 USER_AGENT = "public-datasets-builder"
 GAZETTEER = "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/"
 
-# A download function: fetch(url, headers=None, data=None) -> bytes. Builds
-# receive it as an argument, so tests can hand them saved files instead.
+# A download function: fetch(url, headers=None, data=None, info=None, method=None) -> bytes.
+# Builds receive it as an argument, so tests can hand them saved files instead.
 Fetch = Callable[..., bytes]
 
 
-def fetch(url: str, headers: dict[str, str] | None = None, data: bytes | None = None, tries: int = 4) -> bytes:
+def fetch(
+    url: str,
+    headers: dict[str, str] | None = None,
+    data: bytes | None = None,
+    info: dict[str, str] | None = None,
+    method: str | None = None,
+    tries: int = 4,
+) -> bytes:
     """Downloads a URL, retrying on a failed connection or a server error.
 
-    With data it sends a POST request.
+    With data it sends a POST request, and method="HEAD" asks for the headers
+    alone. With info it stores the response's Last-Modified header in
+    info["last-modified"] when the server sends one.
     """
-    request = urllib.request.Request(url, data=data, headers={"User-Agent": USER_AGENT, **(headers or {})})
+    request = urllib.request.Request(
+        url, data=data, headers={"User-Agent": USER_AGENT, **(headers or {})}, method=method
+    )
     for attempt in range(1, tries + 1):
         try:
             with urllib.request.urlopen(request, timeout=120) as response:
-                return response.read()
+                body = response.read()
+                if info is not None and response.headers.get("Last-Modified"):
+                    info["last-modified"] = response.headers["Last-Modified"]
+                return body
         except Exception as error:  # noqa: BLE001 - every failure gets the same retry
             status = getattr(error, "code", None)
             if attempt == tries or (status is not None and status < 500 and status != 429):
@@ -50,7 +64,9 @@ class Column:
 @dataclass
 class Result:
     edition: str
-    rows: list[dict[str, str]]
+    # A list, or for a release dataset an iterator that yields one row at a
+    # time, so the build never holds every row at once.
+    rows: list[dict[str, str]] | Iterator[dict[str, str]]
     # The files this edition was built from, for the catalog and the dataset page.
     source_files: list[str] = field(default_factory=list)
 
@@ -81,10 +97,20 @@ class Dataset:
     # Environment variables the build needs. A build is skipped while one is unset.
     secrets: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    # "repo" keeps the CSV in the repository. "release" is for a CSV over
+    # GitHub's 100 MB file limit: the build writes it gzip-compressed to dist/,
+    # each GitHub release attaches it, and the repository keeps its checksum,
+    # row count and page.
+    storage: str = "repo"
 
     @property
     def path(self) -> str:
         return f"datasets/{self.name}/{self.name}.csv"
+
+    @property
+    def file(self) -> str:
+        """The name of a release dataset's file in dist/ and on each release."""
+        return f"{self.name}.csv.gz"
 
 
 def latest_gazetteer(fetch_url: Fetch, kind: str) -> tuple[str, str]:

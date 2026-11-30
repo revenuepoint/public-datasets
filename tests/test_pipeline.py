@@ -6,17 +6,25 @@ Builds receive their download function as an argument, so each test hands them
 a small saved file in place of the real source.
 """
 
+import contextlib
+import csv
 import dataclasses
 import datetime
+import gzip
+import hashlib
 import io
 import json
+import os
 import pathlib
 import sys
+import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
+from pipeline import __main__ as cli  # noqa: E402
 from pipeline import checks, docs  # noqa: E402
 from pipeline.common import Column, Dataset, Result, decimal, read_gazetteer  # noqa: E402
 from pipeline.datasets import (  # noqa: E402
@@ -24,6 +32,7 @@ from pipeline.datasets import (  # noqa: E402
     hud_crosswalk,
     us_consumer_prices,
     us_counties,
+    us_exempt_organizations,
     us_federal_holidays,
     us_rural_urban_codes,
 )
@@ -340,6 +349,456 @@ class Definitions(unittest.TestCase):
             self.assertIn(expected, page)
         table = docs.catalog_table([sample()], {"sample": entry})
         self.assertIn("| [Sample](datasets/sample/) | 2 | 2026 | Agency | Yearly | 2026-11-29 |", table)
+
+
+class IncrementalChecks(unittest.TestCase):
+    """The Validator, fed one row at a time, gives the messages validate() gave before it existed."""
+
+    CASES = {
+        "good rows": (sample(), [row(), row("01003", "Baldwin")], {}, None, []),
+        "a lost leading zero": (
+            sample(), [row(), row("1001"), row("1003")], {}, None, ["code: 2 bad values, first on line 3: '1001'"]
+        ),
+        "an empty required value": (sample(), [row(), row("01003", name="")], {}, None, ["name: 1 bad values, first on line 3: ''"]),
+        "padding and a line break": (
+            sample(),
+            [row(name=" Autauga"), row("01003", note="a\nb")],
+            {},
+            None,
+            ["name: 1 bad values, first on line 2: ' Autauga'", "note: 1 bad values, first on line 3: 'a\\nb'"],
+        ),
+        "a repeated key": (sample(), [row(), row(), row()], {}, None, ["2 rows repeat the key ['code']"]),
+        "a repeated two-column key": (
+            sample(key=["code", "name"]), [row(), row(name="Other"), row()], {}, None, ["1 rows repeat the key ['code', 'name']"]
+        ),
+        "wrong columns": (sample(), [{"code": "01001"}, row()], {}, None, ["columns are ['code'], expected ['code', 'name', 'note']"]),
+        "no rows": (sample(), [], {}, None, ["no rows"]),
+        "a count outside the range": (sample(max_rows=1), [row(), row("01003")], {}, None, ["2 rows, outside the expected 1 to 1"]),
+        "a large swing": (
+            sample(), [row(f"{n:05d}") for n in range(1, 9)], {}, 10, ["8 rows, more than 10% away from the 10 published now"]
+        ),
+        "missing references": (
+            sample(references={"code": ("other", "id")}),
+            [row(), row("01003"), row("01005", note="x")],
+            {"other": [{"id": "01005"}]},
+            None,
+            ["code: 2 values are not in other.id, such as ['01001', '01003']"],
+        ),
+        "an unavailable reference": (
+            sample(references={"code": ("other", "id")}), [row()], {}, None, ["code: the dataset other it refers to is not available"]
+        ),
+        "a tolerated reference": (
+            sample(references={"code": ("other", "id")}, allowed_missing={"code": 1}), [row()], {"other": [{"id": "99999"}]}, None, []
+        ),
+        "every problem at once": (
+            sample(max_rows=2, references={"code": ("other", "id")}),
+            [row("1001", name=""), row("1001"), row("01003", note=" x")],
+            {"other": []},
+            30,
+            [
+                "3 rows, outside the expected 1 to 2",
+                "3 rows, more than 10% away from the 30 published now",
+                "code: 2 bad values, first on line 2: '1001'",
+                "name: 1 bad values, first on line 2: ''",
+                "note: 1 bad values, first on line 4: ' x'",
+                "1 rows repeat the key ['code']",
+                "code: 2 values are not in other.id, such as ['01003', '1001']",
+            ],
+        ),
+    }
+
+    def test_row_by_row_matches_the_earlier_messages(self):
+        for name, (dataset, rows, others, previous, expected) in self.CASES.items():
+            with self.subTest(name):
+                validator = checks.Validator(dataset, others, previous)
+                for line in rows:
+                    validator.add(line)
+                self.assertEqual(validator.finish(), expected)
+                self.assertEqual(checks.validate(dataset, rows, others, previous), expected)
+
+    def test_validate_takes_an_iterator(self):
+        self.assertEqual(checks.validate(sample(), iter([row(), row()]), {}), ["1 rows repeat the key ['code']"])
+
+
+EO_HEADER = us_exempt_organizations.HEADER
+EO_ROW = {
+    "EIN": "000019818", "NAME": "PALMER SECOND BAPTIST CHURCH", "ICO": "", "STREET": "1050 THORNDIKE ST",
+    "CITY": "PALMER", "STATE": "MA", "ZIP": "01069-1507", "GROUP": "3125", "SUBSECTION": "03", "AFFILIATION": "9",
+    "CLASSIFICATION": "7000", "RULING": "195504", "DEDUCTIBILITY": "1", "FOUNDATION": "10", "ACTIVITY": "001000000",
+    "ORGANIZATION": "5", "STATUS": "01", "TAX_PERIOD": "", "ASSET_CD": "0", "INCOME_CD": "0", "FILING_REQ_CD": "06",
+    "PF_FILING_REQ_CD": "0", "ACCT_PD": "12", "ASSET_AMT": "", "INCOME_AMT": "", "REVENUE_AMT": "", "NTEE_CD": "",
+    "SORT_NAME": "5662",
+}
+
+
+def eo_file(*changes: dict) -> str:
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(EO_HEADER)
+    for change in changes:
+        writer.writerow([{**EO_ROW, **change}[name] for name in EO_HEADER])
+    return out.getvalue()
+
+
+EO_FILES = {
+    "eo1.csv": eo_file(
+        {},
+        {
+            "EIN": "010674605", "NAME": "SMITH, JONES & CO FOUNDATION", "CITY": "  BOSTON ", "ZIP": "02127-0000",
+            "RULING": "000000", "TAX_PERIOD": "202512", "ASSET_AMT": "1234", "INCOME_AMT": "-56",
+            "REVENUE_AMT": "-7", "NTEE_CD": "X20", "SORT_NAME": "", "GROUP": "0000",
+        },
+    ),
+    "eo2.csv": eo_file({"EIN": "200000001", "CITY": "COLUMBUS", "STATE": "OH", "ZIP": "43215-4321"}),
+    "eo3.csv": eo_file({"EIN": "300000001", "CITY": "LOS ANGELES", "STATE": "CA", "ZIP": "90001-1234"}),
+    "eo4.csv": eo_file(
+        {"EIN": "980000001", "CITY": "TORONTO", "STATE": "", "ZIP": "00000-0000"},
+        {"EIN": "980000002", "CITY": "APO", "STATE": "AE", "ZIP": "09012-0001"},
+    ),
+}
+EO_MODIFIED = {
+    "eo1.csv": "Mon, 09 Nov 2026 05:10:54 GMT",
+    "eo2.csv": "Mon, 09 Nov 2026 05:10:56 GMT",
+    "eo3.csv": "Mon, 09 Nov 2026 05:10:59 GMT",
+    "eo4.csv": "Tue, 10 Nov 2026 01:00:00 GMT",
+}
+
+
+class FakeIRS:
+    """Hands the build four small saved files, and their Last-Modified dates through the info argument."""
+
+    def __init__(self, files=None, modified=None):
+        self.files = dict(EO_FILES if files is None else files)
+        self.modified = dict(EO_MODIFIED if modified is None else modified)
+        self.calls: list[tuple[str, str | None]] = []
+
+    def __call__(self, url, headers=None, data=None, info=None, method=None):
+        prefix = "https://www.irs.gov/pub/irs-soi/"
+        assert url.startswith(prefix), f"unexpected download: {url}"
+        name = url[len(prefix):]
+        self.calls.append((name, method))
+        if info is not None and self.modified.get(name):
+            info["last-modified"] = self.modified[name]
+        return b"" if method == "HEAD" else self.files[name].encode("utf-8")
+
+
+class ExemptOrganizations(unittest.TestCase):
+    def build(self, fake=None):
+        result = us_exempt_organizations.build(fake or FakeIRS())
+        return result, {r["ein"]: r for r in result.rows}
+
+    def test_reads_the_edition_before_any_file_downloads(self):
+        fake = FakeIRS()
+        result = us_exempt_organizations.build(fake)
+        self.assertEqual(result.edition, "2026-11-10", "the newest of the four dates")
+        self.assertEqual(result.source_files, us_exempt_organizations.FILES)
+        self.assertEqual({method for _, method in fake.calls}, {"HEAD"})
+        next(result.rows)
+        self.assertEqual(fake.calls[-1], ("eo1.csv", None))
+        self.assertNotIn(("eo2.csv", None), fake.calls, "one file at a time")
+        self.assertEqual([r["ein"] for r in result.rows], ["010674605", "200000001", "300000001", "980000001", "980000002"])
+
+    def test_every_source_column_is_kept_with_zip_split_in_two(self):
+        _, rows = self.build()
+        self.assertEqual(
+            rows["000019818"],
+            {
+                "ein": "000019818", "name": "PALMER SECOND BAPTIST CHURCH", "care_of_name": "",
+                "street": "1050 THORNDIKE ST", "city": "PALMER", "state_abbr": "MA", "zip": "01069", "zip4": "1507",
+                "group_exemption_number": "3125", "subsection_code": "03", "affiliation_code": "9",
+                "classification_codes": "7000", "ruling_month": "1955-04", "deductibility_code": "1",
+                "foundation_code": "10", "activity_codes": "001000000", "organization_code": "5",
+                "exempt_status_code": "01", "tax_period": "", "asset_code": "0", "income_code": "0",
+                "filing_requirement_code": "06", "pf_filing_requirement_code": "0", "accounting_period_month": "12",
+                "asset_amount": "", "income_amount": "", "revenue_amount": "", "ntee_code": "", "secondary_name": "5662",
+            },
+        )
+        self.assertEqual(list(rows["000019818"]), [c.name for c in us_exempt_organizations.DATASET.columns])
+
+    def test_transformations(self):
+        _, rows = self.build()
+        second = rows["010674605"]
+        self.assertEqual((second["zip"], second["zip4"]), ("02127", "0000"), "a real 0000 extension stays")
+        self.assertEqual(second["ruling_month"], "", "RULING 000000 becomes empty")
+        self.assertEqual(second["tax_period"], "2025-12")
+        self.assertEqual(second["city"], "BOSTON", "surrounding spaces go")
+        self.assertEqual(second["name"], "SMITH, JONES & CO FOUNDATION")
+        self.assertEqual((second["income_amount"], second["revenue_amount"]), ("-56", "-7"))
+        self.assertEqual(second["group_exemption_number"], "0000")
+        foreign = rows["980000001"]
+        self.assertEqual((foreign["state_abbr"], foreign["zip"], foreign["zip4"]), ("", "", ""), "the placeholder ZIP code")
+        self.assertEqual((rows["980000002"]["zip"], rows["980000002"]["zip4"]), ("09012", "0001"))
+
+    def test_passes_the_checks(self):
+        result = us_exempt_organizations.build(FakeIRS())
+        dataset = dataclasses.replace(us_exempt_organizations.DATASET, min_rows=1)
+        states = {"us-states": [{"state_abbr": s} for s in ("MA", "OH", "CA")]}
+        self.assertEqual(checks.validate(dataset, result.rows, states), [])
+
+    def test_the_patterns_catch_a_lost_zero_and_a_shifted_column(self):
+        dataset = dataclasses.replace(us_exempt_organizations.DATASET, min_rows=1)
+        _, rows = self.build()
+        good = rows["000019818"]
+        for change, column in (
+            ({"ein": "19818"}, "ein"),
+            ({"subsection_code": "3"}, "subsection_code"),
+            ({"zip": "1069"}, "zip"),
+            ({"city": "01069"}, "city"),
+            ({"ruling_month": "195504"}, "ruling_month"),
+            ({"asset_amount": "0012"}, "asset_amount"),
+            ({"name": "Palmer"}, "name"),
+        ):
+            with self.subTest(column=column):
+                problems = checks.validate(dataset, [{**good, **change}], {"us-states": [{"state_abbr": "MA"}]})
+                self.assertTrue(any(p.startswith(f"{column}: 1 bad values") for p in problems), problems)
+
+    def test_a_wrong_header_fails_clearly(self):
+        files = {**EO_FILES, "eo3.csv": EO_FILES["eo3.csv"].replace("NTEE_CD,SORT_NAME", "NTEE_CD,SORT_NAME,EXTRA", 1)}
+        result = us_exempt_organizations.build(FakeIRS(files))
+        with self.assertRaisesRegex(RuntimeError, r"eo3\.csv: the columns are .*EXTRA.*expects the 28 columns"):
+            list(result.rows)
+
+    def test_a_short_line_fails_clearly(self):
+        files = {**EO_FILES, "eo2.csv": EO_FILES["eo2.csv"] + "200000002,TOO SHORT\n"}
+        with self.assertRaisesRegex(RuntimeError, r"eo2\.csv line 3: 2 values, expected 28"):
+            list(us_exempt_organizations.build(FakeIRS(files)).rows)
+
+    def test_a_missing_last_modified_fails_clearly(self):
+        modified = {**EO_MODIFIED, "eo2.csv": ""}
+        with self.assertRaisesRegex(RuntimeError, r"eo2\.csv sent no Last-Modified header"):
+            us_exempt_organizations.build(FakeIRS(modified=modified))
+
+    def test_a_file_replaced_during_the_build_fails(self):
+        fake = FakeIRS()
+        result = us_exempt_organizations.build(fake)
+        fake.modified["eo2.csv"] = "Wed, 09 Dec 2026 05:00:00 GMT"
+        with self.assertRaisesRegex(RuntimeError, r"eo2\.csv changed during the build"):
+            list(result.rows)
+
+
+class ReleaseDatasets(unittest.TestCase):
+    """A release dataset built, checked and verified in a temporary copy of the repository layout."""
+
+    # Small enough for six rows, and free to grow by one row between editions.
+    DATASET = dataclasses.replace(
+        us_exempt_organizations.DATASET, min_rows=1, max_change=1.0, references={}, allowed_missing={}
+    )
+    NAME = "us-exempt-organizations"
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = pathlib.Path(folder.name)
+        self.fake = FakeIRS()
+        self.summary = self.root / "summary.md"
+        for target, value in (
+            ("ROOT", self.root),
+            ("ALL", [self.DATASET]),
+            ("BY_NAME", {self.NAME: self.DATASET}),
+            ("fetch", self.fake),
+        ):
+            patcher = mock.patch.object(cli, target, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        patcher = mock.patch.dict(os.environ, {"SUMMARY_FILE": str(self.summary)})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.file = self.root / "dist" / f"{self.NAME}.csv.gz"
+
+    def run_cli(self, *argv):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            status = cli.main(list(argv))
+        return status, out.getvalue()
+
+    def expected_csv(self) -> bytes:
+        return cli.to_csv(self.DATASET, list(us_exempt_organizations.build(FakeIRS(self.fake.files, self.fake.modified)).rows))
+
+    def catalog(self) -> dict:
+        return json.loads((self.root / "catalog.json").read_text())
+
+    def test_a_build_writes_the_compressed_file_and_a_release_entry(self):
+        status, out = self.run_cli("build")
+        self.assertEqual(status, 0, out)
+        expected = self.expected_csv()
+        self.assertEqual(gzip.decompress(self.file.read_bytes()), expected)
+        entry = self.catalog()[self.NAME]
+        today = datetime.date.today().isoformat()
+        self.assertEqual(
+            entry,
+            {
+                "edition": "2026-11-10", "rows": 6, "bytes": len(expected), "sha256": hashlib.sha256(expected).hexdigest(),
+                "source_files": us_exempt_organizations.FILES, "checked": today, "changed": today,
+                "storage": "release", "file": f"{self.NAME}.csv.gz",
+            },
+        )
+        self.assertEqual(os.listdir(self.root / "datasets" / self.NAME), ["README.md"])
+        self.assertEqual(os.listdir(self.root / "dist"), [f"{self.NAME}.csv.gz"])
+        self.assertEqual(self.summary.read_text(), "- **US tax-exempt organizations**: new, edition 2026-11-10, 6 rows\n")
+
+    def test_two_builds_from_one_source_are_byte_identical(self):
+        self.run_cli("build")
+        first = self.file.read_bytes()
+        self.assertEqual(first[3], 0, "no file name in the gzip header")
+        self.assertEqual(first[4:8], b"\0\0\0\0", "mtime 0")
+        status, out = self.run_cli("build")
+        self.assertEqual(status, 0)
+        self.assertIn("SAME us-exempt-organizations", out)
+        self.assertEqual(self.file.read_bytes(), first)
+        self.assertEqual(self.summary.read_text(), "")
+
+    def test_a_new_edition_is_described_by_its_edition_and_row_counts(self):
+        self.run_cli("build")
+        self.fake.files["eo2.csv"] += eo_file({"EIN": "200000002", "STATE": "OH"}).split("\n", 1)[1]
+        self.fake.modified = {name: "Wed, 09 Dec 2026 05:00:00 GMT" for name in EO_MODIFIED}
+        self.run_cli("build")
+        self.assertEqual(
+            self.summary.read_text(), "- **US tax-exempt organizations**: edition 2026-11-10 to 2026-12-09, 6 to 7 rows\n"
+        )
+
+    def test_a_failed_build_leaves_no_file_and_no_entry(self):
+        self.fake.files["eo3.csv"] = eo_file({"EIN": "000019818"})
+        status, out = self.run_cli("build")
+        self.assertEqual(status, 1)
+        self.assertIn("1 rows repeat the key ['ein']", out)
+        self.assertEqual(os.listdir(self.root / "dist"), [], "the temporary file is gone")
+        self.assertNotIn(self.NAME, self.catalog())
+
+    def test_a_failed_build_keeps_the_published_file_and_entry(self):
+        self.run_cli("build")
+        before, entry = self.file.read_bytes(), self.catalog()[self.NAME]
+        self.fake.files["eo4.csv"] = EO_FILES["eo4.csv"].replace("APO", "apo")
+        status, out = self.run_cli("build")
+        self.assertEqual(status, 1)
+        self.assertIn("city: 1 bad values", out)
+        self.assertEqual(self.file.read_bytes(), before)
+        self.assertEqual(self.catalog()[self.NAME], entry)
+        self.assertEqual(os.listdir(self.root / "dist"), [f"{self.NAME}.csv.gz"])
+
+    def test_a_source_that_breaks_partway_leaves_no_file(self):
+        self.fake.files["eo4.csv"] = "EIN,NAME\n"
+        status, out = self.run_cli("build")
+        self.assertEqual(status, 1)
+        self.assertIn("FAIL us-exempt-organizations: https://www.irs.gov/pub/irs-soi/eo4.csv: the columns are", out)
+        self.assertEqual(os.listdir(self.root / "dist"), [])
+
+    def test_check_reads_the_entry_without_the_file_and_the_file_when_present(self):
+        self.run_cli("build")
+        status, out = self.run_cli("check")
+        self.assertEqual(status, 0, out)
+        self.assertIn("1 datasets checked, 0 problems", out)
+        self.assertNotIn("INFO", out)
+        self.file.unlink()
+        status, out = self.run_cli("check")
+        self.assertEqual(status, 0, out)
+        self.assertIn(f"INFO {self.NAME}: dist/{self.NAME}.csv.gz is not here", out)
+
+    def test_check_finds_a_wrong_file_and_a_csv_in_the_repository(self):
+        self.run_cli("build")
+        self.file.write_bytes(gzip.compress(b"ein\n"))
+        (self.root / self.DATASET.path).write_text("ein\n")
+        status, out = self.run_cli("check")
+        self.assertEqual(status, 1)
+        self.assertIn(f"FAIL {self.NAME}: {self.DATASET.path} exists", out)
+        self.assertIn("rows, and the catalog says 6", out)
+
+    def test_files_ok_missing_and_mismatch(self):
+        status, out = self.run_cli("files")
+        self.assertEqual((status, out.strip()), (0, "The catalog lists no release datasets, so there are no files to verify."))
+        self.run_cli("build")
+        status, out = self.run_cli("files")
+        self.assertEqual(status, 0, out)
+        self.assertTrue(out.startswith(f"OK {self.NAME}: "), out)
+
+        elsewhere = self.root / "elsewhere"
+        status, out = self.run_cli("files", "--dir", str(elsewhere))
+        self.assertEqual(status, 1)
+        self.assertTrue(out.startswith(f"MISSING {self.NAME}: {elsewhere / self.file.name} does not exist"), out)
+
+        self.file.write_bytes(gzip.compress(self.expected_csv() + b"999999999\n"))
+        status, out = self.run_cli("files")
+        self.assertEqual(status, 1)
+        self.assertIn(f"MISMATCH {self.NAME}: sha256 ", out)
+        self.assertIn("7 rows, and the catalog says 6", out)
+
+        self.file.write_bytes(b"not gzip")
+        status, out = self.run_cli("files")
+        self.assertEqual(status, 1)
+        self.assertIn("cannot be read", out)
+
+    def test_the_key_names_the_set_of_release_files(self):
+        self.assertEqual(self.run_cli("files", "--key"), (0, "none\n"))
+        (self.root / "catalog.json").write_text(json.dumps({"us-states": {"sha256": "a" * 64}}))
+        self.assertEqual(self.run_cli("files", "--key"), (0, "none\n"), "repo datasets do not count")
+        self.run_cli("build")
+        sha = self.catalog()[self.NAME]["sha256"]
+        expected = hashlib.sha256(f"{self.NAME}:{sha}\n".encode()).hexdigest()[:16]
+        self.assertEqual(self.run_cli("files", "--key"), (0, expected + "\n"))
+        self.assertEqual(self.run_cli("files", "--key"), (0, expected + "\n"), "stable")
+        catalog = self.catalog()
+        catalog["us-states"]["sha256"] = "b" * 64
+        catalog[self.NAME]["checked"] = "2099-01-01"
+        (self.root / "catalog.json").write_text(json.dumps(catalog))
+        self.assertEqual(self.run_cli("files", "--key")[1], expected + "\n", "other fields do not count")
+        catalog[self.NAME]["sha256"] = "c" * 64
+        (self.root / "catalog.json").write_text(json.dumps(catalog))
+        self.assertNotEqual(self.run_cli("files", "--key")[1], expected + "\n")
+
+    def test_rebuild_restores_a_missing_file_from_the_source(self):
+        self.run_cli("build")
+        published = self.file.read_bytes()
+        catalog = (self.root / "catalog.json").read_bytes()
+        page = (self.root / "datasets" / self.NAME / "README.md").read_bytes()
+        self.file.unlink()
+        status, out = self.run_cli("files", "--dir", str(self.root / "dist"), "--rebuild")
+        self.assertEqual(status, 0, out)
+        self.assertIn(f"MISSING {self.NAME}", out)
+        self.assertIn(f"REBUILT {self.NAME}", out)
+        self.assertTrue(out.strip().splitlines()[-1].startswith(f"OK {self.NAME}"), out)
+        self.assertEqual(self.file.read_bytes(), published)
+        self.assertEqual((self.root / "catalog.json").read_bytes(), catalog)
+        self.assertEqual((self.root / "datasets" / self.NAME / "README.md").read_bytes(), page)
+
+    def test_rebuild_fails_when_the_source_has_moved_on(self):
+        self.run_cli("build")
+        catalog = (self.root / "catalog.json").read_bytes()
+        self.file.write_bytes(b"damaged")
+        self.fake.files["eo2.csv"] += eo_file({"EIN": "200000002", "STATE": "OH"}).split("\n", 1)[1]
+        status, out = self.run_cli("files", "--dir", str(self.root / "dist"), "--rebuild")
+        self.assertEqual(status, 1)
+        self.assertIn(f"{self.NAME} still differs from catalog.json after a rebuild", out)
+        self.assertIn("Run the Update workflow", out)
+        self.assertEqual((self.root / "catalog.json").read_bytes(), catalog)
+
+
+class Pages(unittest.TestCase):
+    ENTRY = {"rows": 2, "edition": "2026", "checked": "2026-11-29", "source_files": ["https://example.gov/a.zip"]}
+
+    def test_a_repo_dataset_page_is_unchanged(self):
+        self.assertEqual(
+            docs.dataset_page(sample(notes=["A note."]), self.ENTRY),
+            "# Sample\n\ns\n\n| | |\n|---|---|\n| File | [sample.csv](sample.csv) |\n| Rows | 2 |\n"
+            "| Edition | 2026 |\n| Source | [Agency: file](https://example.gov) |\n| License | Public domain |\n"
+            "| Source updates | Yearly |\n| Last checked | 2026-11-29 |\n| Key | `code` |\n\n## Columns\n\n"
+            "| Column | Meaning |\n|---|---|\n| `code` | Code. |\n| `name` | Name. |\n| `note` | Note. |\n\n"
+            "## Notes\n\n- A note.\n\n## Use it\n\n```\n"
+            "https://raw.githubusercontent.com/revenuepoint/public-datasets/main/datasets/sample/sample.csv\n```\n\n"
+            "Replace `main` with a release tag to pin an edition.\n\n## Built from\n\n- https://example.gov/a.zip\n\n"
+            "The build is in [`pipeline/datasets/test_pipeline.py`](../../pipeline/datasets/test_pipeline.py). "
+            "Rebuild it with `python -m pipeline build sample`.\n",
+        )
+
+    def test_a_release_dataset_page_links_to_the_release_file(self):
+        page = docs.dataset_page(sample(storage="release"), {**self.ENTRY, "bytes": 329_456_789})
+        latest = "https://github.com/revenuepoint/public-datasets/releases/latest/download/sample.csv.gz"
+        self.assertIn(f"| File | [sample.csv.gz]({latest}) |\n| Size | 329 MB uncompressed |\n| Rows | 2 |", page)
+        self.assertIn(f"## Use it\n\n```\n{latest}\n```", page)
+        self.assertIn("gzip-compressed CSV", page)
+        self.assertIn("pandas and DuckDB read it directly", page)
+        self.assertIn("https://github.com/revenuepoint/public-datasets/releases/download/<tag>/sample.csv.gz", page)
+        self.assertIn("which writes `dist/sample.csv.gz`", page)
+        self.assertNotIn("raw.githubusercontent.com", page)
+        self.assertNotIn("Replace `main`", page)
 
 
 if __name__ == "__main__":
