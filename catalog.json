@@ -50,6 +50,17 @@
       "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b15003.dat"
     ]
   },
+  "us-county-to-metro": {
+    "bytes": 124960,
+    "changed": "2026-11-29",
+    "checked": "2026-11-29",
+    "edition": "2023-07",
+    "rows": 1915,
+    "sha256": "7ccd8a579835d72ff80cae48c3542ccae0fe9b6a225dabcbd256bbd05ba396d3",
+    "source_files": [
+      "https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2023/delineation-files/list1_2023.xlsx"
+    ]
+  },
   "us-exempt-organizations": {
     "bytes": 345821922,
     "changed": "2026-11-29",

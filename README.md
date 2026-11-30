@@ -17,6 +17,7 @@ Uniform Claim Committee, cleaned into plain CSV files and rebuilt from the sourc
 | [US ZIP code areas](datasets/us-zip-areas/) | 33,791 | 2026 | US Census Bureau | Yearly, in late summer | 2026-11-29 |
 | [US ZIP code to county](datasets/us-zip-to-county/) | 54,561 | 2026 Q2 | US Department of Housing and Urban Development | Quarterly | 2026-11-29 |
 | [US ZIP code to metro area](datasets/us-zip-to-metro/) | 47,629 | 2026 Q2 | US Department of Housing and Urban Development | Quarterly | 2026-11-29 |
+| [US county to metro area](datasets/us-county-to-metro/) | 1,915 | 2023-07 | US Census Bureau | Every few years, when OMB revises the delineations (most recently 2018, 2020 and 2023) | 2026-11-29 |
 | [US consumer prices by month](datasets/us-consumer-prices-monthly/) | 1,365 | 2026-10 | US Bureau of Labor Statistics | Monthly, around the middle of the month | 2026-11-29 |
 | [US consumer prices by year](datasets/us-consumer-prices-yearly/) | 113 | 2025 | US Bureau of Labor Statistics | Yearly, in January | 2026-11-29 |
 | [US federal holidays](datasets/us-federal-holidays/) | 309 | 2000 to 2029 | US Code, title 5, section 6103 | Set by law. One more year is added each January | 2026-11-29 |
