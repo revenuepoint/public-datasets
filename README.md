@@ -13,6 +13,7 @@ Uniform Claim Committee, cleaned into plain CSV files and rebuilt from the sourc
 | [US tax-exempt organizations](datasets/us-exempt-organizations/) | 1,984,891 | 2026-11-09 | US Internal Revenue Service | Monthly | 2026-11-29 |
 | [US counties](datasets/us-counties/) | 3,222 | 2026 | US Census Bureau | Yearly, in late summer | 2026-11-29 |
 | [US rural-urban codes by county](datasets/us-rural-urban-codes/) | 3,235 | 2023 | US Department of Agriculture, Economic Research Service | Once a decade, after each census | 2026-11-29 |
+| [US county time zones](datasets/us-county-time-zones/) | 3,271 | 2026-04-16 | US National Weather Service | Once or twice a year, usually effective in March or September | 2026-11-29 |
 | [US metro areas](datasets/us-metro-areas/) | 935 | 2026 | US Census Bureau | Yearly, in late summer | 2026-11-29 |
 | [US ZIP code areas](datasets/us-zip-areas/) | 33,791 | 2026 | US Census Bureau | Yearly, in late summer | 2026-11-29 |
 | [US ZIP code to county](datasets/us-zip-to-county/) | 54,561 | 2026 Q2 | US Department of Housing and Urban Development | Quarterly | 2026-11-29 |

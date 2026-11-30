@@ -16,6 +16,7 @@ import io
 import json
 import os
 import pathlib
+import struct
 import sys
 import tempfile
 import unittest
@@ -36,6 +37,7 @@ from pipeline.datasets import (  # noqa: E402
     us_counties,
     us_demographics,
     us_county_to_metro,
+    us_county_time_zones,
     us_exempt_organizations,
     us_federal_holidays,
     us_provider_taxonomy,
@@ -546,6 +548,256 @@ class ProviderTaxonomy(unittest.TestCase):
         page = '<a href="/images/stories/pdf/taxonomy_261_changes.pdf">changes</a>'
         with self.assertRaisesRegex(RuntimeError, r"no nucc_taxonomy_<version>\.csv link"):
             us_provider_taxonomy.build(self.fetcher(TAXONOMY.encode("utf-8"), page))
+
+
+def dbf(fields, records, deleted=()):
+    """Writes a small dBASE III table. fields are (name, type, width) and records are tuples of text."""
+    header_length = 32 + 32 * len(fields) + 1
+    record_length = 1 + sum(width for _, _, width in fields)
+    out = bytearray(struct.pack("<B3sIHH20x", 3, b"\x7e\x03\x02", len(records), header_length, record_length))
+    for name, kind, width in fields:
+        out += struct.pack("<11sc4xB15x", name.encode(), kind.encode(), width)
+    out += b"\r"
+    for index, values in enumerate(records):
+        out += b"*" if index in deleted else b" "
+        for (_, kind, width), value in zip(fields, values):
+            out += (value.rjust(width) if kind == "N" else value.ljust(width)).encode("latin-1")
+    return bytes(out + b"\x1a")
+
+
+NWS_FIELDS = [
+    ("STATE", "C", 2), ("CWA", "C", 9), ("COUNTYNAME", "C", 24), ("FIPS", "C", 5),
+    ("TIME_ZONE", "C", 2), ("FE_AREA", "C", 2), ("LON", "N", 19), ("LAT", "N", 19),
+]
+NWS_RECORDS = [
+    ("CT", "OKX", "Fairfield", "09001", "E", "sw"),
+    ("CT", "BOX", "Hartford", "09003", "E", "nc"),
+    ("HI", "HFO", "Honolulu", "15003", "H", ""),
+    ("HI", "HFO", "Maui", "15009", "H", ""),
+    ("FL", "TAE", "Gulf", "12045", "CE", "pa"),
+    ("FL", "TAE", "Gulf", "12045", "CE", "pa"),
+    ("FL", "JAX", "Duval", "12031", "E", "ne"),
+    ("FL", "JAX", "Duval", "12031", "E", "ne"),
+    ("AZ", "PSR", "Maricopa", "04013", "m", "cc"),
+    ("AZ", "FGZ", "Navajo", "04017", "Mm", "ne"),
+    ("FM", "PQW", "Onoun", "64001", "G", ""),
+    ("FM", "PQE", "Pakin", "64001", "F", ""),
+    ("FM", "PQE", "Nukuoro", "64001", "F", ""),
+    ("PW", "PQW", "Koror", "70150", "J", ""),
+]
+# The Census Gazetteer that us-counties is built from: Connecticut's planning
+# regions replace its former counties, and Kalawao County is missing from the
+# Weather Service's file.
+TZ_COUNTIES = "USPS|GEOID|NAME|ALAND_SQMI|AWATER_SQMI|INTPTLAT|INTPTLONG\n" + "".join(
+    f"{state}|{fips}|County {fips}|1|0|1|1\n"
+    for state, fips in (
+        ("AZ", "04013"), ("AZ", "04017"), ("CT", "09110"), ("CT", "09120"), ("FL", "12031"),
+        ("FL", "12045"), ("HI", "15003"), ("HI", "15005"), ("HI", "15009"),
+    )
+)
+# Neither the first nor the last file is the newest: December is the highest
+# month in an older year, and February comes before April.
+TZ_LINKS = ("c_18mr25", "c_03de25", "c_16ap26", "c_28fe26")
+COUNTY_FOLDER = "https://www.weather.gov/source/gis/Shapefiles/County/"
+
+
+def nws_zip(records=NWS_RECORDS, fields=NWS_FIELDS, name="c_16ap26"):
+    rows = [(*record, "-100.00000000000", "40.00000000000") for record in records]
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as bundle:
+        bundle.writestr(f"{name}.dbf", dbf(fields, rows))
+        bundle.writestr(f"{name}.prj", "GEOGCS")
+    return out.getvalue()
+
+
+def nws_page(archive, names=TZ_LINKS, count=None, md5=None):
+    count = len(NWS_RECORDS) if count is None else count
+    md5 = hashlib.md5(archive).hexdigest() if md5 is None else md5
+    cells = "".join(
+        f'<td>{n}</td>\n\t<td><a href="/source/gis/Shapefiles/County/{n}.zip">{n}.zip</a></td>\n'
+        f'\t<td style="text-align: center;">{count}</td>\n\t<td style="text-align: center;">{md5}<br />\n'
+        for n in names
+    )
+    return (cells + '<a href="/source/gis/Shapefiles/County/cty_chg_log.txt">Change History</a>').encode()
+
+
+class CountyTimeZones(unittest.TestCase):
+    def fetcher(self, archive=None, page=None):
+        archive = nws_zip() if archive is None else archive
+        page = nws_page(archive) if page is None else page
+
+        def fetch(url, headers=None, data=None):
+            if url == us_county_time_zones.PAGE:
+                return page
+            if url == COUNTY_FOLDER + "c_16ap26.zip":
+                return archive
+            if url.endswith("/gazetteer/"):
+                return b'<a href="2026_Gazetteer/">x</a>'
+            if url.endswith("/2026_Gazetteer/"):
+                return b'<a href="2026_Gaz_counties_national.zip">x</a>'
+            if url.endswith("2026_Gaz_counties_national.zip"):
+                return zipped("2026_Gaz_counties_national.txt", TZ_COUNTIES)
+            raise AssertionError(f"unexpected download: {url}")
+
+        return fetch
+
+    def setUp(self):
+        self.result = us_county_time_zones.build(self.fetcher())
+        self.rows = {r["county_fips"]: r for r in self.result.rows}
+
+    def records(self, *extra):
+        return [{"STATE": r[0], "FIPS": r[3], "TIME_ZONE": r[4]} for r in NWS_RECORDS] + list(extra)
+
+    def counties(self, *extra):
+        return [{"county_fips": r["county_fips"], "state_abbr": r["state_abbr"]} for r in us_counties.build(self.fetcher()).rows] + [
+            {"county_fips": fips, "state_abbr": state} for state, fips in extra
+        ]
+
+    def test_picks_the_newest_file_across_month_codes_and_years(self):
+        self.assertEqual(self.result.edition, "2026-04-16")
+        self.assertEqual(
+            self.result.source_files,
+            [COUNTY_FOLDER + "c_16ap26.zip", "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_counties_national.zip"],
+        )
+
+    def test_a_corrected_copy_wins_over_the_first_file_of_its_date(self):
+        page = nws_page(b"", names=("c_16ap26", "c_16ap26a", "c_18mr25")).decode()
+        url, edition, _ = us_county_time_zones.latest_file(lambda url: page.encode())
+        self.assertEqual((url, edition), (COUNTY_FOLDER + "c_16ap26a.zip", "2026-04-16"))
+
+    def test_an_unknown_month_code_fails_clearly(self):
+        page = nws_page(b"", names=("c_16ap26", "c_16xx26"))
+        with self.assertRaisesRegex(RuntimeError, r"c_16xx26\.zip: unknown month code 'xx'"):
+            us_county_time_zones.latest_file(lambda url: page)
+
+    def test_a_year_past_next_year_is_from_the_1900s(self):
+        page = nws_page(b"", names=("c_17je99", "c_16ap26"))
+        url, edition, _ = us_county_time_zones.latest_file(lambda url: page)
+        self.assertEqual((url, edition), (COUNTY_FOLDER + "c_16ap26.zip", "2026-04-16"))
+        page = nws_page(b"", names=("c_17je99",))
+        self.assertEqual(us_county_time_zones.latest_file(lambda url: page)[1], "1999-06-17")
+
+    def test_an_impossible_date_fails_clearly(self):
+        page = nws_page(b"", names=("c_16ap26", "c_31fe26"))
+        with self.assertRaisesRegex(RuntimeError, r"c_31fe26\.zip: 31fe26 is not a date"):
+            us_county_time_zones.latest_file(lambda url: page)
+
+    def test_the_dbase_reader(self):
+        fields = [("CODE", "C", 5), ("NAME", "C", 8), ("SIZE", "N", 6)]
+        data = dbf(fields, [("01001", "Autauga", "12.5"), ("99999", "gone", "0"), ("02013", "Aléut", "-3")], deleted={1})
+        self.assertEqual(
+            us_county_time_zones.read_dbf(data),
+            (
+                [("CODE", "C"), ("NAME", "C"), ("SIZE", "N")],
+                [{"CODE": "01001", "NAME": "Autauga", "SIZE": "12.5"}, {"CODE": "02013", "NAME": "Aléut", "SIZE": "-3"}],
+            ),
+        )
+        with self.assertRaisesRegex(RuntimeError, r"too short for its 3 records"):
+            us_county_time_zones.read_dbf(data[:-20])
+        with self.assertRaisesRegex(RuntimeError, r"the dBASE fields take 20 bytes, and the header says 21"):
+            us_county_time_zones.read_dbf(data[:10] + struct.pack("<H", 21) + data[12:])
+        with self.assertRaisesRegex(RuntimeError, r"the dBASE file is 40 bytes, shorter than its 129-byte header"):
+            us_county_time_zones.read_dbf(data[:40])
+        with self.assertRaisesRegex(RuntimeError, r"the dBASE field name at byte 32 is not ASCII"):
+            us_county_time_zones.read_dbf(data[:32] + b"\xff" + data[33:])
+
+    def test_records_that_agree_collapse_to_one_row(self):
+        self.assertEqual(
+            self.rows["12031"],
+            {
+                "county_fips": "12031", "state_abbr": "FL", "time_zone": "America/New_York", "utc_offset": "-05:00",
+                "observes_dst": "true", "second_time_zone": "", "nws_code": "E",
+            },
+        )
+        self.assertEqual(
+            list(self.rows), ["04013", "04017", "09110", "09120", "12031", "12045", "15003", "15005", "15009", "64001", "70150"]
+        )
+
+    def test_a_county_that_a_boundary_divides_lists_both_zones_in_the_source_order(self):
+        gulf = self.rows["12045"]
+        self.assertEqual((gulf["time_zone"], gulf["utc_offset"], gulf["second_time_zone"], gulf["nws_code"]),
+                         ("America/Chicago", "-06:00", "America/New_York", "CE"))
+        navajo = self.rows["04017"]
+        self.assertEqual((navajo["time_zone"], navajo["observes_dst"], navajo["second_time_zone"]),
+                         ("America/Denver", "true", "America/Phoenix"))
+
+    def test_a_code_without_daylight_saving_time(self):
+        maricopa = self.rows["04013"]
+        self.assertEqual((maricopa["time_zone"], maricopa["utc_offset"], maricopa["observes_dst"], maricopa["second_time_zone"]),
+                         ("America/Phoenix", "-07:00", "false", ""))
+        self.assertEqual((self.rows["70150"]["time_zone"], self.rows["70150"]["utc_offset"]), ("Pacific/Palau", "+09:00"))
+
+    def test_records_that_disagree_become_two_zones_the_more_common_first(self):
+        row = self.rows["64001"]
+        self.assertEqual((row["time_zone"], row["utc_offset"], row["second_time_zone"], row["nws_code"]),
+                         ("Pacific/Pohnpei", "+11:00", "Pacific/Guam", "F/G"))
+        with self.assertRaisesRegex(RuntimeError, r"county 12031 has records with TIME_ZONE values \['E', 'CE'\]"):
+            us_county_time_zones.shape(self.records({"STATE": "FL", "FIPS": "12031", "TIME_ZONE": "CE"}), self.counties())
+
+    def test_a_county_of_the_states_whose_records_disagree_fails(self):
+        with self.assertRaisesRegex(RuntimeError, r"county 12031 has records with TIME_ZONE values \['E', 'C'\]"):
+            us_county_time_zones.shape(self.records({"STATE": "FL", "FIPS": "12031", "TIME_ZONE": "C"}), self.counties())
+
+    def test_a_county_in_another_state_than_us_counties_fails(self):
+        records = [r if r["FIPS"] != "12031" else {**r, "STATE": "GA"} for r in self.records()]
+        with self.assertRaisesRegex(RuntimeError, r"county 12031 is in FL in us-counties and in GA in the source"):
+            us_county_time_zones.shape(records, self.counties())
+
+    def test_a_missing_county_takes_the_zone_of_a_uniform_state(self):
+        for fips, zone in (("09110", "America/New_York"), ("09120", "America/New_York"), ("15005", "Pacific/Honolulu")):
+            with self.subTest(fips=fips):
+                self.assertEqual((self.rows[fips]["time_zone"], self.rows[fips]["nws_code"]), (zone, ""))
+
+    def test_a_missing_county_in_a_state_of_several_zones_fails(self):
+        with self.assertRaisesRegex(
+            RuntimeError, r"county 12086 is not in the source, and the source's FL records hold the TIME_ZONE values \['CE', 'E'\]"
+        ):
+            us_county_time_zones.shape(self.records(), self.counties(("FL", "12086")))
+
+    def test_the_former_connecticut_counties_are_dropped(self):
+        self.assertFalse({"09001", "09003"} & set(self.rows))
+        self.assertEqual(self.rows["09110"]["state_abbr"], "CT")
+
+    def test_another_code_missing_from_us_counties_fails(self):
+        with self.assertRaisesRegex(RuntimeError, r"county 12999 \(FL\) is in the source and not in us-counties"):
+            us_county_time_zones.shape(self.records({"STATE": "FL", "FIPS": "12999", "TIME_ZONE": "E"}), self.counties())
+
+    def test_an_unknown_code_fails_clearly(self):
+        with self.assertRaisesRegex(RuntimeError, r"county 12031: unknown TIME_ZONE value 'X'"):
+            us_county_time_zones.shape([{"STATE": "FL", "FIPS": "12031", "TIME_ZONE": "X"}], [])
+
+    def test_a_download_that_differs_from_the_page_fails(self):
+        archive = nws_zip()
+        with self.assertRaisesRegex(RuntimeError, r"c_16ap26\.zip: the download's MD5 sum differs"):
+            us_county_time_zones.build(self.fetcher(archive, nws_page(archive, md5="0" * 32)))
+        with self.assertRaisesRegex(RuntimeError, r"c_16ap26\.zip holds 14 records, and the page lists 15"):
+            us_county_time_zones.build(self.fetcher(archive, nws_page(archive, count=15)))
+
+    def test_changed_fields_fail_clearly(self):
+        fields = [("FE_AREAS" if name == "FE_AREA" else name, kind, width) for name, kind, width in NWS_FIELDS]
+        archive = nws_zip(fields=fields)
+        with self.assertRaisesRegex(RuntimeError, r"c_16ap26\.dbf: the fields are .*FE_AREAS.*and the build expects"):
+            us_county_time_zones.build(self.fetcher(archive))
+
+    def test_passes_the_checks(self):
+        others = {"us-counties": self.counties(), "us-states": [{"state_abbr": s} for s in ("AZ", "CT", "FL", "HI")]}
+        dataset = dataclasses.replace(us_county_time_zones.DATASET, min_rows=1)
+        self.assertEqual(checks.validate(dataset, self.result.rows, others), [])
+
+    def test_offsets_and_daylight_saving_match_the_time_zone_database(self):
+        try:
+            import zoneinfo
+
+            zoneinfo.ZoneInfo("America/New_York")
+        except Exception:  # noqa: BLE001 - no time zone data on this machine
+            self.skipTest("no time zone data")
+        for letter, (name, offset, daylight) in us_county_time_zones.ZONES.items():
+            with self.subTest(letter=letter):
+                zone = zoneinfo.ZoneInfo(name)
+                january, july = (datetime.datetime(2026, month, 15, 12, tzinfo=zone).utcoffset() for month in (1, 7))
+                minutes = int(min(january, july).total_seconds()) // 60
+                self.assertEqual(offset, f"{'-' if minutes < 0 else '+'}{abs(minutes) // 60:02d}:{abs(minutes) % 60:02d}")
+                self.assertEqual(daylight, january != july)
 
 
 class ConsumerPrices(unittest.TestCase):

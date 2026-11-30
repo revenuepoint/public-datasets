@@ -50,6 +50,18 @@
       "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b15003.dat"
     ]
   },
+  "us-county-time-zones": {
+    "bytes": 133093,
+    "changed": "2026-11-29",
+    "checked": "2026-11-29",
+    "edition": "2026-04-16",
+    "rows": 3271,
+    "sha256": "0d8ca2bb18a8524f30409105d97979eb7518569c67ac1a089e1ed93aedb10306",
+    "source_files": [
+      "https://www.weather.gov/source/gis/Shapefiles/County/c_16ap26.zip",
+      "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_counties_national.zip"
+    ]
+  },
   "us-county-to-metro": {
     "bytes": 124960,
     "changed": "2026-11-29",
