@@ -34,6 +34,8 @@ jobs:
           BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
           SUMMARY_FILE: ${{ runner.temp }}/summary.md
         run: |
+          # Without pipefail the status would be tee's, and a failed build would pass.
+          set -o pipefail
           status=0
           python -m pipeline build | tee "$RUNNER_TEMP/build.log" || status=$?
           echo "status=$status" >> "$GITHUB_OUTPUT"
@@ -50,13 +52,58 @@ jobs:
           python -m unittest discover -s tests
           python -m pipeline check
 
+      # A release dataset's file is too large for the repository. The run keeps
+      # it as an artifact named after the catalog's checksums, where the Release
+      # workflow finds it once this update is merged. It is uploaded whether or
+      # not the data changed, so the newest artifact for a key is always fresh.
+      - name: Name the release files
+        id: files
+        run: |
+          # A failed command inside echo's argument would not fail the step.
+          key="$(python -m pipeline files --key)"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          if compgen -G 'dist/*.csv.gz' > /dev/null; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Keep the release files
+        if: steps.files.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-files-${{ steps.files.outputs.key }}
+          path: dist/*.csv.gz
+          retention-days: 90
+          overwrite: true
+          # The files are gzip already.
+          compression-level: 0
+          if-no-files-found: error
+
       - name: Publish
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           month="$(date -u +'%B %Y')"
 
-          if [ -z "$(git status --porcelain -- 'datasets/*/*.csv')" ]; then
+          # A run on another branch pushes nothing. Pushed to main, the check
+          # date would carry that branch's commits, and pushed to $BRANCH, the
+          # data would replace the monthly pull request with that branch's code.
+          if [ "$REF_NAME" != main ]; then
+            echo "This run is on $REF_NAME, so it pushes nothing."
+            if [ -s "$RUNNER_TEMP/summary.md" ]; then
+              echo "The build found these changes:"
+              cat "$RUNNER_TEMP/summary.md"
+            fi
+            exit 0
+          fi
+
+          # The build lists each changed dataset in the summary, and leaves it
+          # empty when none changed. dist/ is in .gitignore, so git add -A
+          # never commits a release file.
+          if [ ! -s "$RUNNER_TEMP/summary.md" ]; then
             # No data changed. Record the date of this check on main.
             git add -A
             if ! git diff --cached --quiet; then

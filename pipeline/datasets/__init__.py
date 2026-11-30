@@ -5,6 +5,7 @@ from . import (
     hud_crosswalk,
     us_consumer_prices,
     us_counties,
+    us_exempt_organizations,
     us_federal_holidays,
     us_metro_areas,
     us_rural_urban_codes,
@@ -14,6 +15,7 @@ from . import (
 
 ALL = [
     us_states.DATASET,
+    us_exempt_organizations.DATASET,
     us_counties.DATASET,
     us_rural_urban_codes.DATASET,
     us_metro_areas.DATASET,

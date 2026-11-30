@@ -9,6 +9,7 @@ calendars from US government sources, cleaned into plain CSV files and rebuilt f
 | Dataset | Rows | Edition | Source | Source updates | Last checked |
 |---|---:|---|---|---|---|
 | [US states and territories](datasets/us-states/) | 57 | 2025 | US Census Bureau | Yearly, in December | 2026-11-29 |
+| [US tax-exempt organizations](datasets/us-exempt-organizations/) | 1,984,891 | 2026-11-09 | US Internal Revenue Service | Monthly | 2026-11-29 |
 | [US counties](datasets/us-counties/) | 3,222 | 2026 | US Census Bureau | Yearly, in late summer | 2026-11-29 |
 | [US rural-urban codes by county](datasets/us-rural-urban-codes/) | 3,235 | 2023 | US Department of Agriculture, Economic Research Service | Once a decade, after each census | 2026-11-29 |
 | [US metro areas](datasets/us-metro-areas/) | 935 | 2026 | US Census Bureau | Yearly, in late summer | 2026-11-29 |
@@ -73,7 +74,28 @@ Opening the file by double-clicking drops the leading zeros.
 https://raw.githubusercontent.com/revenuepoint/public-datasets/2026.11/datasets/us-counties/us-counties.csv
 ```
 
-Each release also carries a zip of every CSV.
+Each release also carries a zip of every CSV in the repository and attaches the large files described below.
+
+## Large datasets
+
+A CSV over GitHub's 100 MB file limit, such as [US tax-exempt organizations](datasets/us-exempt-organizations/),
+is attached to each release as a gzip-compressed file. The repository keeps its page, and `catalog.json` keeps
+its row count and checksum. The newest edition is at
+
+```
+https://github.com/revenuepoint/public-datasets/releases/latest/download/us-exempt-organizations.csv.gz
+```
+
+and the one in a given release at `https://github.com/revenuepoint/public-datasets/releases/download/<tag>/us-exempt-organizations.csv.gz`.
+pandas and DuckDB read the compressed file directly:
+
+```python
+orgs = pd.read_csv("https://github.com/revenuepoint/public-datasets/releases/latest/download/us-exempt-organizations.csv.gz", dtype=str, keep_default_na=False)
+```
+
+```sql
+select * from read_csv('https://github.com/revenuepoint/public-datasets/releases/latest/download/us-exempt-organizations.csv.gz', all_varchar = true);
+```
 
 ## How it stays current
 
@@ -85,19 +107,26 @@ out. It rebuilds every dataset from its source and checks the result:
 - every county, state and metro area code exists in the dataset it refers to
 
 A dataset that changed and passed goes into a pull request that lists the rows added, removed and changed.
-A dataset that failed stays as published, and the run fails. The **Last checked** column above shows the
-date of the latest run.
+For a large dataset the pull request carries its new checksum, row count and page and gives the edition and
+row counts, and the run keeps the file for 90 days. A dataset that failed stays as published, and the run
+fails. The **Last checked** column above shows the date of the latest run.
+
+A merge that changes a dataset's checksum in `catalog.json` publishes a release, which attaches the large
+files after checking each one against the catalog.
 
 ## Run it yourself
 
 It needs Python 3.11 or later and no packages.
 
 ```bash
-python -m pipeline check                 # check the files in the repository, offline
+python -m pipeline check                 # check the files in the repository, and those in dist/, offline
 python -m unittest discover -s tests     # the tests, offline
 python -m pipeline build us-counties     # rebuild one dataset from its source
 python -m pipeline build                 # rebuild all of them
+python -m pipeline files                 # check the large files in dist/ against the catalog
 ```
+
+A large dataset's build writes its file to `dist/`, which git ignores.
 
 Two sources need a free key in the environment. A build without its key is skipped.
 

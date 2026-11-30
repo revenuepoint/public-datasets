@@ -1,13 +1,22 @@
 name: Release
 
-# Publishes a dated release whenever a data file changes on main.
+# Publishes a dated release whenever a merge to main changes a dataset's
+# checksum in catalog.json. A commit that only moves the "checked" dates
+# publishes nothing.
 on:
   push:
     branches: [main]
-    paths: ['datasets/*/*.csv']
+    paths: ['catalog.json']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Do every step and print what would be published, without creating a tag or a release
+        type: boolean
+        default: true
 
 permissions:
-  contents: write
+  contents: write   # to create the tag and the release
+  actions: read     # to find and download the Update workflow's release files
 
 concurrency:
   group: release
@@ -18,6 +27,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      # false on a push, and the input's value on a manual run. The Publish
+      # step makes a real release only from main.
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,7 +40,43 @@ jobs:
       - name: The files are sound
         run: python -m pipeline check
 
+      - name: Decide whether a dataset changed
+        id: decide
+        run: |
+          set -euo pipefail
+          # An empty list means there is no release yet. An API error fails the
+          # step, because read as "no release" it would publish a duplicate.
+          previous="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "A manual run always continues."
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$previous" ]; then
+            echo "There is no release yet."
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git show "$previous:catalog.json" > "$RUNNER_TEMP/previous-catalog.json" 2>/dev/null || echo '{}' > "$RUNNER_TEMP/previous-catalog.json"
+          changed="$(python - "$RUNNER_TEMP/previous-catalog.json" <<'PY'
+          import json, sys
+          now = json.load(open("catalog.json"))
+          before = json.load(open(sys.argv[1]))
+          names = sorted(set(now) | set(before))
+          print(" ".join(n for n in names if now.get(n, {}).get("sha256") != before.get(n, {}).get("sha256")))
+          PY
+          )"
+          if [ -n "$changed" ]; then
+            echo "Changed since $previous: $changed"
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No dataset's checksum differs from $previous, so there is nothing to release."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Choose the tag
+        if: steps.decide.outputs.publish == 'true'
         id: tag
         run: |
           # The year and month, such as 2026.11. A second release in one month
@@ -42,7 +90,95 @@ jobs:
           done
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
+      # Each release dataset's file must match its checksum in catalog.json.
+      # The sources, in order: the Update workflow's artifact for this catalog,
+      # the files on the latest release, and a rebuild from the source. Each
+      # download goes to a folder of its own, and only the file names the
+      # catalog lists move into dist/, so the release attaches nothing else.
+      - name: Collect the release files
+        if: steps.decide.outputs.publish == 'true'
+        env:
+          PREVIOUS: ${{ steps.decide.outputs.previous }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          # One line per release dataset in the catalog: its name and its file.
+          python - <<'PY' > "$RUNNER_TEMP/release-files.txt"
+          import json
+          from pipeline.datasets import ALL
+          catalog = json.load(open("catalog.json"))
+          for dataset in ALL:
+              if catalog.get(dataset.name, {}).get("storage") == "release":
+                  print(dataset.name, dataset.file)
+          PY
+          key="$(python -m pipeline files --key)"
+          if [ "$key" = none ]; then
+            echo "The catalog lists no release datasets."
+            exit 0
+          fi
+
+          # take FOLDER: moves each listed file that FOLDER holds into dist/,
+          # unless dist/ already holds a copy that matches the catalog.
+          take() {
+            local verified
+            verified="$(python -m pipeline files --dir dist | sed -n 's/^OK \([^:]*\):.*/\1/p' || true)"
+            while read -r dataset file; do
+              if [ -f "$1/$file" ] && ! grep -qxF "$dataset" <<< "$verified"; then
+                mv -f "$1/$file" "dist/$file"
+              fi
+            done < "$RUNNER_TEMP/release-files.txt"
+          }
+
+          # The artifact must come from the Update workflow, run on main of this
+          # repository by the schedule or by hand. A pull request from a fork,
+          # or a run on another branch, can upload an artifact of the same name.
+          name="release-files-$key"
+          candidates="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name&per_page=100" \
+            --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "main")] | sort_by(.created_at) | reverse | .[].workflow_run.id')"
+          run_id=""
+          for id in $candidates; do
+            run="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" \
+              --jq '[.path, .event, .head_branch, (.head_repository.id == .repository.id)] | @tsv')" || continue
+            IFS=$'\t' read -r path event branch same_repository <<< "$run"
+            case "$path" in .github/workflows/update.yml|.github/workflows/update.yml@*) ;; *) continue ;; esac
+            if [ "$branch" = main ] && [ "$same_repository" = true ] \
+              && { [ "$event" = schedule ] || [ "$event" = workflow_dispatch ]; }; then
+              run_id="$id"
+              break
+            fi
+          done
+          if [ -n "$run_id" ]; then
+            echo "Downloading $name from run $run_id"
+            mkdir -p "$RUNNER_TEMP/artifact"
+            if gh run download "$run_id" --name "$name" --dir "$RUNNER_TEMP/artifact"; then
+              take "$RUNNER_TEMP/artifact"
+            else
+              echo "The download of $name failed."
+            fi
+          else
+            echo "No unexpired artifact named $name comes from an Update run on main."
+          fi
+          if python -m pipeline files --dir dist; then
+            exit 0
+          fi
+
+          if [ -n "$PREVIOUS" ]; then
+            echo "Trying the files on release $PREVIOUS"
+            mkdir -p "$RUNNER_TEMP/previous"
+            patterns=()
+            while read -r _ file; do patterns+=(--pattern "$file"); done < "$RUNNER_TEMP/release-files.txt"
+            gh release download "$PREVIOUS" "${patterns[@]}" --dir "$RUNNER_TEMP/previous" || true
+            take "$RUNNER_TEMP/previous"
+            if python -m pipeline files --dir dist; then
+              exit 0
+            fi
+          fi
+
+          echo "Rebuilding the files that are still missing or different"
+          python -m pipeline files --dir dist --rebuild
+
       - name: Write the notes and the zip
+        if: steps.decide.outputs.publish == 'true'
         env:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
@@ -51,18 +187,50 @@ jobs:
           from pipeline.datasets import ALL
           catalog = json.load(open("catalog.json"))
           tag = os.environ["TAG"]
+          repo = "https://github.com/revenuepoint/public-datasets"
           print(f"Pin this edition by using `{tag}` in place of `main` in a file's URL.\n")
           print("| Dataset | Edition | Rows |")
           print("|---|---|---:|")
           for dataset in ALL:
               entry = catalog.get(dataset.name)
               if entry:
-                  print(f"| [{dataset.title}](https://github.com/revenuepoint/public-datasets/tree/{tag}/datasets/{dataset.name}) | {entry['edition']} | {entry['rows']:,} |")
+                  print(f"| [{dataset.title}]({repo}/tree/{tag}/datasets/{dataset.name}) | {entry['edition']} | {entry['rows']:,} |")
+          large = [d for d in ALL if catalog.get(d.name, {}).get("storage") == "release"]
+          if large:
+              print("\nThese datasets are too large for the repository. Each is attached to this release as a gzip-compressed CSV:\n")
+              for dataset in large:
+                  entry = catalog[dataset.name]
+                  print(f"- [{dataset.file}]({repo}/releases/download/{tag}/{dataset.file}): {dataset.title}, "
+                        f"{entry['bytes'] / 1_000_000:,.0f} MB uncompressed, sha256 `{entry['sha256']}`")
           PY
           zip -q -j "public-datasets-$TAG.zip" datasets/*/*.csv
           unzip -l "public-datasets-$TAG.zip"
 
       - name: Publish the release
+        if: steps.decide.outputs.publish == 'true'
         env:
           TAG: ${{ steps.tag.outputs.tag }}
-        run: gh release create "$TAG" "public-datasets-$TAG.zip" --target "$GITHUB_SHA" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+        run: |
+          set -euo pipefail
+          # The zip and one file per release dataset in the catalog, whatever
+          # else dist/ holds.
+          assets=("public-datasets-$TAG.zip")
+          while read -r _ file; do assets+=("dist/$file"); done < "$RUNNER_TEMP/release-files.txt"
+          # A real release comes only from main, on a push or on a manual run
+          # whose dry_run is exactly false. Any other value, an empty one
+          # included, gives the dry run.
+          if [ "$GITHUB_REF_NAME" != main ]; then
+            why="this run is on $GITHUB_REF_NAME, and only a run on main publishes"
+          elif [ "$GITHUB_EVENT_NAME" = push ] || [ "$DRY_RUN" = false ]; then
+            why=""
+          else
+            why="dry_run is ${DRY_RUN:-empty}"
+          fi
+          if [ -n "$why" ]; then
+            echo "Dry run, because $why. A real run would create the tag $TAG at $GITHUB_SHA and a release with these files:"
+            ls -l "${assets[@]}"
+            echo
+            cat "$RUNNER_TEMP/notes.md"
+            exit 0
+          fi
+          gh release create "$TAG" "${assets[@]}" --target "$GITHUB_SHA" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"

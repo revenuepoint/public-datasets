@@ -32,6 +32,22 @@
       "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_counties_national.zip"
     ]
   },
+  "us-exempt-organizations": {
+    "bytes": 345821922,
+    "changed": "2026-11-29",
+    "checked": "2026-11-29",
+    "edition": "2026-11-09",
+    "file": "us-exempt-organizations.csv.gz",
+    "rows": 1984891,
+    "sha256": "42ac9d4d3cf9cc53c2d5511ab7b347fac7305e235a6210ff31d4ae27328cc330",
+    "source_files": [
+      "https://www.irs.gov/pub/irs-soi/eo1.csv",
+      "https://www.irs.gov/pub/irs-soi/eo2.csv",
+      "https://www.irs.gov/pub/irs-soi/eo3.csv",
+      "https://www.irs.gov/pub/irs-soi/eo4.csv"
+    ],
+    "storage": "release"
+  },
   "us-federal-holidays": {
     "bytes": 17913,
     "changed": "2026-11-29",
