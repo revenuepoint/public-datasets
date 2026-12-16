@@ -10,7 +10,7 @@ USDA's rural-urban continuum code for every county and county equivalent in the 
 | Source | [US Department of Agriculture, Economic Research Service: Rural-Urban Continuum Codes](https://www.ers.usda.gov/data-products/rural-urban-continuum-codes) |
 | License | Public domain (US government work) |
 | Source updates | Once a decade, after each census |
-| Last checked | 2026-11-29 |
+| Last checked | 2026-12-16 |
 | Key | `county_fips` |
 
 ## Columns

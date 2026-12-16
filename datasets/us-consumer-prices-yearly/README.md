@@ -10,7 +10,7 @@ The yearly average of the Consumer Price Index since 1913, for comparing dollar 
 | Source | [US Bureau of Labor Statistics: Consumer Price Index](https://www.bls.gov/cpi/data.htm) |
 | License | Public domain (US government work) |
 | Source updates | Yearly, in January |
-| Last checked | 2026-11-29 |
+| Last checked | 2026-12-16 |
 | Key | `year` |
 
 ## Columns

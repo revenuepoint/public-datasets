@@ -5,12 +5,12 @@ The Consumer Price Index for each month since 1913, for adjusting dollar amounts
 | | |
 |---|---|
 | File | [us-consumer-prices-monthly.csv](us-consumer-prices-monthly.csv) |
-| Rows | 1,365 |
-| Edition | 2026-10 |
+| Rows | 1,366 |
+| Edition | 2026-11 |
 | Source | [US Bureau of Labor Statistics: Consumer Price Index](https://www.bls.gov/cpi/data.htm) |
 | License | Public domain (US government work) |
 | Source updates | Monthly, around the middle of the month |
-| Last checked | 2026-11-29 |
+| Last checked | 2026-12-16 |
 | Key | `month` |
 
 ## Columns

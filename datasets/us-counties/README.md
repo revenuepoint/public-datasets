@@ -10,7 +10,7 @@ Every county and county equivalent in the 50 states, the District of Columbia an
 | Source | [US Census Bureau: Gazetteer Files, counties](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html) |
 | License | Public domain (US government work) |
 | Source updates | Yearly, in late summer |
-| Last checked | 2026-11-29 |
+| Last checked | 2026-12-16 |
 | Key | `county_fips` |
 
 ## Columns

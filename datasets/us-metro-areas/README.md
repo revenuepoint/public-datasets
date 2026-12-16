@@ -10,7 +10,7 @@ Metropolitan and micropolitan statistical areas (core-based statistical areas), 
 | Source | [US Census Bureau: Gazetteer Files, core-based statistical areas](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html) |
 | License | Public domain (US government work) |
 | Source updates | Yearly, in late summer |
-| Last checked | 2026-11-29 |
+| Last checked | 2026-12-16 |
 | Key | `cbsa_code` |
 
 ## Columns

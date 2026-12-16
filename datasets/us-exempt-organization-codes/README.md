@@ -10,7 +10,7 @@ The meaning of each code the IRS defines for the code columns of [US tax-exempt 
 | Source | [US Internal Revenue Service: Exempt Organizations Business Master File Extract, code descriptions](https://www.irs.gov/pub/foia/ig/tege/eo-info.pdf) |
 | License | Public domain (US government work) |
 | Source updates | Irregular. Last revised in January 2026 |
-| Last checked | 2026-11-29 |
+| Last checked | 2026-12-16 |
 | Key | `column`, `scope`, `code` |
 
 ## Columns

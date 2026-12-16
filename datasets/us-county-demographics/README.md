@@ -10,7 +10,7 @@ Population, households, income, age, home value, poverty and education for every
 | Source | [US Census Bureau: American Community Survey, five-year estimates](https://www.census.gov/programs-surveys/acs/data/summary-file.html) |
 | License | Public domain (US government work) |
 | Source updates | Yearly, usually in December |
-| Last checked | 2026-11-29 |
+| Last checked | 2026-12-16 |
 | Key | `county_fips` |
 
 ## Columns

@@ -10,7 +10,7 @@ The metropolitan or micropolitan statistical area each county belongs to, with i
 | Source | [US Census Bureau: Core-Based Statistical Area delineation files](https://www.census.gov/geographies/reference-files/time-series/demo/metro-micro/delineation-files.html) |
 | License | Public domain (US government work) |
 | Source updates | Every few years, when OMB revises the delineations (most recently 2018, 2020 and 2023) |
-| Last checked | 2026-11-29 |
+| Last checked | 2026-12-16 |
 | Key | `county_fips` |
 
 ## Columns

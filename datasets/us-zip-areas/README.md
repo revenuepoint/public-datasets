@@ -10,7 +10,7 @@ The Census Bureau's ZIP Code Tabulation Areas: the area each five-digit ZIP code
 | Source | [US Census Bureau: Gazetteer Files, ZIP Code Tabulation Areas](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html) |
 | License | Public domain (US government work) |
 | Source updates | Yearly, in late summer |
-| Last checked | 2026-11-29 |
+| Last checked | 2026-12-16 |
 | Key | `zcta` |
 
 ## Columns

@@ -5,12 +5,12 @@ The metropolitan or micropolitan area each ZIP code falls in, with the share of 
 | | |
 |---|---|
 | File | [us-zip-to-metro.csv](us-zip-to-metro.csv) |
-| Rows | 47,629 |
-| Edition | 2026 Q2 |
+| Rows | 47,621 |
+| Edition | 2026 Q3 |
 | Source | [US Department of Housing and Urban Development: USPS ZIP Code Crosswalk Files](https://www.huduser.gov/portal/datasets/usps_crosswalk.html) |
 | License | Public domain (US government work) |
 | Source updates | Quarterly |
-| Last checked | 2026-11-29 |
+| Last checked | 2026-12-16 |
 | Key | `zip`, `cbsa_code` |
 
 ## Columns
