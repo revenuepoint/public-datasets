@@ -10,7 +10,7 @@ Every federal holiday from 2000 to three years ahead, with the day federal offic
 | Source | [US Code, title 5, section 6103: computed from the rules the law sets](https://www.law.cornell.edu/uscode/text/5/6103) |
 | License | Public domain (US government work) |
 | Source updates | Set by law. One more year is added each January |
-| Last checked | 2026-11-29 |
+| Last checked | 2026-12-16 |
 | Key | `date` |
 
 ## Columns

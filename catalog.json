@@ -1,11 +1,11 @@
 {
   "us-consumer-prices-monthly": {
-    "bytes": 18733,
-    "changed": "2026-11-29",
-    "checked": "2026-11-29",
-    "edition": "2026-10",
-    "rows": 1365,
-    "sha256": "9c4b8f71fdbff36a1358d90afa1ef836015b1166c3db5178ad1afe991fcebd79",
+    "bytes": 18749,
+    "changed": "2026-12-16",
+    "checked": "2026-12-16",
+    "edition": "2026-11",
+    "rows": 1366,
+    "sha256": "11eb8f2b06721c99588f596b0341675b56fd21ddc6caae1b494e33a610c9499c",
     "source_files": [
       "https://api.bls.gov/publicAPI/v2/timeseries/data/ (series CUUR0000SA0)"
     ]
@@ -13,7 +13,7 @@
   "us-consumer-prices-yearly": {
     "bytes": 1218,
     "changed": "2026-11-29",
-    "checked": "2026-11-29",
+    "checked": "2026-12-16",
     "edition": "2025",
     "rows": 113,
     "sha256": "43063eee8d13dbe0b7a5f4017fa41ffa28a86bc69143e827eae27532e4cbb6a2",
@@ -24,7 +24,7 @@
   "us-counties": {
     "bytes": 201875,
     "changed": "2026-11-29",
-    "checked": "2026-11-29",
+    "checked": "2026-12-16",
     "edition": "2026",
     "rows": 3222,
     "sha256": "fb25d6a2530d472cffa17e92b0df0767c0bf65a4cbc3406e88c143ff9b91ec78",
@@ -35,7 +35,7 @@
   "us-county-demographics": {
     "bytes": 204824,
     "changed": "2026-11-29",
-    "checked": "2026-11-29",
+    "checked": "2026-12-16",
     "edition": "2020-2024",
     "rows": 3222,
     "sha256": "e0f58877393315964591112bbbf144f5e63d6ae6f683e0c0cdfc40486ddcde0c",
@@ -53,7 +53,7 @@
   "us-county-time-zones": {
     "bytes": 133093,
     "changed": "2026-11-29",
-    "checked": "2026-11-29",
+    "checked": "2026-12-16",
     "edition": "2026-04-16",
     "rows": 3271,
     "sha256": "0d8ca2bb18a8524f30409105d97979eb7518569c67ac1a089e1ed93aedb10306",
@@ -65,7 +65,7 @@
   "us-county-to-metro": {
     "bytes": 124960,
     "changed": "2026-11-29",
-    "checked": "2026-11-29",
+    "checked": "2026-12-16",
     "edition": "2023-07",
     "rows": 1915,
     "sha256": "7ccd8a579835d72ff80cae48c3542ccae0fe9b6a225dabcbd256bbd05ba396d3",
@@ -76,7 +76,7 @@
   "us-exempt-organization-codes": {
     "bytes": 51063,
     "changed": "2026-11-29",
-    "checked": "2026-11-29",
+    "checked": "2026-12-16",
     "edition": "2026-01",
     "rows": 1063,
     "sha256": "3e6f6ce95dca14b66cc1af53e64a9ed7deae16c4d584f9e048fedc221de5cd00",
@@ -85,13 +85,13 @@
     ]
   },
   "us-exempt-organizations": {
-    "bytes": 345821922,
-    "changed": "2026-11-29",
-    "checked": "2026-11-29",
-    "edition": "2026-11-09",
+    "bytes": 346758426,
+    "changed": "2026-12-16",
+    "checked": "2026-12-16",
+    "edition": "2026-12-07",
     "file": "us-exempt-organizations.csv.gz",
-    "rows": 1984891,
-    "sha256": "42ac9d4d3cf9cc53c2d5511ab7b347fac7305e235a6210ff31d4ae27328cc330",
+    "rows": 1990059,
+    "sha256": "675b33338e855e4e457f91d22e00bed070b87ebd42dff9a63c4b18a870854ee0",
     "source_files": [
       "https://www.irs.gov/pub/irs-soi/eo1.csv",
       "https://www.irs.gov/pub/irs-soi/eo2.csv",
@@ -103,7 +103,7 @@
   "us-federal-holidays": {
     "bytes": 17913,
     "changed": "2026-11-29",
-    "checked": "2026-11-29",
+    "checked": "2026-12-16",
     "edition": "2000 to 2029",
     "rows": 309,
     "sha256": "f9bc8b82e221d77aa6fcf5106f16526f0ee527c3009e1d442a770a9e7e9c34f7",
@@ -115,7 +115,7 @@
   "us-metro-areas": {
     "bytes": 71632,
     "changed": "2026-11-29",
-    "checked": "2026-11-29",
+    "checked": "2026-12-16",
     "edition": "2026",
     "rows": 935,
     "sha256": "d76fb01b3e33a680dacd744c4959dfbbaf2f16b19d6b17b8076df6c6cdc6074f",
@@ -137,7 +137,7 @@
   "us-rural-urban-codes": {
     "bytes": 333893,
     "changed": "2026-11-29",
-    "checked": "2026-11-29",
+    "checked": "2026-12-16",
     "edition": "2023",
     "rows": 3235,
     "sha256": "cfe938a5bb0977b8c057b484350970f2fd913638ca9fa951164bfd00d44ec2e5",
@@ -148,7 +148,7 @@
   "us-states": {
     "bytes": 2925,
     "changed": "2026-11-29",
-    "checked": "2026-11-29",
+    "checked": "2026-12-16",
     "edition": "2025",
     "rows": 57,
     "sha256": "1481608503cf009a5bdaeb5f1414ead9316fd7861ed6001af91bcd7a48e9bed1",
@@ -160,7 +160,7 @@
   "us-zip-area-demographics": {
     "bytes": 1879555,
     "changed": "2026-11-29",
-    "checked": "2026-11-29",
+    "checked": "2026-12-16",
     "edition": "2020-2024",
     "rows": 33772,
     "sha256": "b899cd8b1d950e5acd10f2f0b01ad1c27a477786df95905c5f450d28e0b64032",
@@ -178,7 +178,7 @@
   "us-zip-areas": {
     "bytes": 1322452,
     "changed": "2026-11-29",
-    "checked": "2026-11-29",
+    "checked": "2026-12-16",
     "edition": "2026",
     "rows": 33791,
     "sha256": "20b99eaa8721b2704ce81cbc61658e7f300cc4b5792b7164605d9f12e8285eff",
@@ -187,23 +187,23 @@
     ]
   },
   "us-zip-to-county": {
-    "bytes": 2567846,
-    "changed": "2026-11-29",
-    "checked": "2026-11-29",
-    "edition": "2026 Q2",
-    "rows": 54561,
-    "sha256": "859614d19611dcfa9a4a47135b4f8ba46e5682d52b780bc23d64ee267cedd2e4",
+    "bytes": 2567439,
+    "changed": "2026-12-16",
+    "checked": "2026-12-16",
+    "edition": "2026 Q3",
+    "rows": 54556,
+    "sha256": "7efde0d96c19ade74750be0ecce4d637251f522721eb03c4756cd41736e2985d",
     "source_files": [
       "https://www.huduser.gov/hudapi/public/usps?type=2&query=All"
     ]
   },
   "us-zip-to-metro": {
-    "bytes": 2027936,
-    "changed": "2026-11-29",
-    "checked": "2026-11-29",
-    "edition": "2026 Q2",
-    "rows": 47629,
-    "sha256": "0902e1d7d1712825aba65899b2e795336009411bf77e9b2107a483310aa9d000",
+    "bytes": 2027355,
+    "changed": "2026-12-16",
+    "checked": "2026-12-16",
+    "edition": "2026 Q3",
+    "rows": 47621,
+    "sha256": "7b7c9dc24e789ffa39b233c6740d7b00db0dac3c44e0ed117df9e2bb443ab07d",
     "source_files": [
       "https://www.huduser.gov/hudapi/public/usps?type=3&query=All"
     ]

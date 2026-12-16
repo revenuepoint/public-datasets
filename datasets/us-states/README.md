@@ -10,7 +10,7 @@ The 50 states, the District of Columbia and six territories, with their codes, C
 | Source | [US Census Bureau: state code list and annual population estimates](https://www.census.gov/programs-surveys/popest/data/data-sets.html) |
 | License | Public domain (US government work) |
 | Source updates | Yearly, in December |
-| Last checked | 2026-11-29 |
+| Last checked | 2026-12-16 |
 | Key | `state_fips` |
 
 ## Columns

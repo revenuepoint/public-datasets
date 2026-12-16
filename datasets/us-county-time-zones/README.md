@@ -10,7 +10,7 @@ The time zone of every county and county equivalent in the 50 states, the Distri
 | Source | [US National Weather Service: county shapefile](https://www.weather.gov/gis/Counties) |
 | License | Public domain (US government work) |
 | Source updates | Once or twice a year, usually effective in March or September |
-| Last checked | 2026-11-29 |
+| Last checked | 2026-12-16 |
 | Key | `county_fips` |
 
 ## Columns

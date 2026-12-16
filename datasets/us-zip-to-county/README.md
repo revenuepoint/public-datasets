@@ -5,12 +5,12 @@ The county or counties each ZIP code falls in, with the share of its addresses i
 | | |
 |---|---|
 | File | [us-zip-to-county.csv](us-zip-to-county.csv) |
-| Rows | 54,561 |
-| Edition | 2026 Q2 |
+| Rows | 54,556 |
+| Edition | 2026 Q3 |
 | Source | [US Department of Housing and Urban Development: USPS ZIP Code Crosswalk Files](https://www.huduser.gov/portal/datasets/usps_crosswalk.html) |
 | License | Public domain (US government work) |
 | Source updates | Quarterly |
-| Last checked | 2026-11-29 |
+| Last checked | 2026-12-16 |
 | Key | `zip`, `county_fips` |
 
 ## Columns

@@ -5,13 +5,13 @@ Every organization the IRS recognizes as exempt from federal income tax, about 2
 | | |
 |---|---|
 | File | [us-exempt-organizations.csv.gz](https://github.com/revenuepoint/public-datasets/releases/latest/download/us-exempt-organizations.csv.gz) |
-| Size | 346 MB uncompressed |
-| Rows | 1,984,891 |
-| Edition | 2026-11-09 |
+| Size | 347 MB uncompressed |
+| Rows | 1,990,059 |
+| Edition | 2026-12-07 |
 | Source | [US Internal Revenue Service: Exempt Organizations Business Master File Extract](https://www.irs.gov/charities-non-profits/exempt-organizations-business-master-file-extract-eo-bmf) |
 | License | Public domain (US government work) |
 | Source updates | Monthly |
-| Last checked | 2026-11-29 |
+| Last checked | 2026-12-16 |
 | Key | `ein` |
 
 ## Columns
